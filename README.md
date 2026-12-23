@@ -51,4 +51,27 @@ Switch it off again before you uninstall Isle, or Android's pop-ups can stay off
 - **Tested on Android 15 to 18:** 15 to 17 on emulators only, 18 Beta 2 also on a Pixel 9 Pro. Isle installs on Android 11 and later, but versions before 15 are no longer tested.
 - Android 17's Advanced Protection does not allow apps like Isle.
 
+## Versions
+
+<details>
+<summary>What changed in each version</summary>
+
+**1.5.0**
+- The empty island is a circle around the camera.
+- Optional outline around the camera, with a colour and thickness of your choice.
+- An activity leaves the island completely while its own app is open.
+- Fixed: the music animation used some battery while the island was hidden.
+
+**1.4.0**
+- Swipe sideways on the empty island to bring back what you dismissed.
+
+**1.3.0**
+- Isle can replace Android's own pop-up notifications.
+- Icons, text and buttons in the expanded island are on one line.
+
+**1.2.1**
+- First public version.
+
+</details>
+
 Written in Kotlin with Jetpack Compose. [How to build it, how it works and all known limitations](docs/DEVELOPMENT.md).
