@@ -37,7 +37,7 @@ Tapping the status bar beside the island scrolls to the top as well, whatever th
 ## Good to know
 
 - **Private:** Isle has no internet permission. Notifications are only held in memory, and nothing is logged.
-- **Android 11-17 tested on emulators only** and Android 18 Beta 2 on Pixel 9 Pro
+- **Tested on Android 15 to 18:** 15 to 17 on emulators only, 18 Beta 2 also on a Pixel 9 Pro. Isle installs on Android 11 and later, but versions before 15 are no longer tested.
 - Android 17's Advanced Protection does not allow apps like Isle.
 
 Written in Kotlin with Jetpack Compose. [How to build it, how it works and all known limitations](docs/DEVELOPMENT.md).
