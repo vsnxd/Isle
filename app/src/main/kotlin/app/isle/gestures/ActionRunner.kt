@@ -34,6 +34,7 @@ internal class ActionRunner(
             IslandAction.EXPAND -> store.dispatch(IslandEvent.Expand(target?.id))
             IslandAction.COLLAPSE_OR_DISMISS -> store.dispatch(IslandEvent.Dismiss(target?.id))
             IslandAction.SWITCH_ACTIVITY -> store.dispatch(IslandEvent.Switch(1))
+            IslandAction.BRING_BACK -> store.dispatch(IslandEvent.BringBack)
             IslandAction.QUICK_ACTIONS -> store.dispatch(IslandEvent.OpenQuickActions)
             IslandAction.NOTIFICATION_SHADE -> global(AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS)
             IslandAction.QUICK_SETTINGS -> global(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS)

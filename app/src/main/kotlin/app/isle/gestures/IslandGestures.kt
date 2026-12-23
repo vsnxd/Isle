@@ -108,6 +108,7 @@ internal class IslandGestures(
                 if (current is IslandState.Expanded) scene.beginCollapse(store.model.value.restingState())
                 else scene.beginTug(firm = target == null)
             IslandAction.NONE -> scene.beginTug(firm = true)
+            IslandAction.BRING_BACK -> scene.beginTug(firm = store.model.value.dismissedLast == null)
             else -> scene.beginTug(firm = false)
         }
         return true
@@ -157,6 +158,12 @@ internal class IslandGestures(
                 val step = if (ended.direction == Direction.RIGHT || ended.direction == Direction.DOWN) -1 else 1
                 scene.hintSwitch(step.toFloat())
                 store.dispatch(IslandEvent.Switch(step))
+            }
+            IslandAction.BRING_BACK -> {
+                // It comes in from the side the finger came from, as if it was pulled back.
+                if (ended.direction == Direction.LEFT) scene.hintSwitch(1f)
+                if (ended.direction == Direction.RIGHT) scene.hintSwitch(-1f)
+                store.dispatch(IslandEvent.BringBack)
             }
             else -> actions.run(ended.action, ended.target)
         }

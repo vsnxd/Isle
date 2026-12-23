@@ -9,6 +9,7 @@
     <string name="action_expand">Expand</string>
     <string name="action_collapse">Collapse or dismiss</string>
     <string name="action_switch">Switch activity</string>
+    <string name="action_bring_back">Bring back</string>
     <string name="action_quick_actions">Quick actions</string>
     <string name="action_shade">Notifications</string>
     <string name="action_quick_settings">Quick settings</string>

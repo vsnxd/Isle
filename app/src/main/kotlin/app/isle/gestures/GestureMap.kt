@@ -15,6 +15,7 @@ enum class IslandAction {
     EXPAND,
     COLLAPSE_OR_DISMISS,
     SWITCH_ACTIVITY,
+    BRING_BACK,
     QUICK_ACTIONS,
     NOTIFICATION_SHADE,
     QUICK_SETTINGS,
@@ -84,8 +85,8 @@ data class GestureMap(
         val DefaultIdle: Map<Gesture, IslandAction> = mapOf(
             Gesture.TAP to IslandAction.SCROLL_TO_TOP,
             Gesture.LONG_PRESS to IslandAction.QUICK_ACTIONS,
-            Gesture.SWIPE_LEFT to IslandAction.NONE,
-            Gesture.SWIPE_RIGHT to IslandAction.NONE,
+            Gesture.SWIPE_LEFT to IslandAction.BRING_BACK,
+            Gesture.SWIPE_RIGHT to IslandAction.BRING_BACK,
             Gesture.SWIPE_UP to IslandAction.NONE,
             Gesture.SWIPE_DOWN to IslandAction.NOTIFICATION_SHADE,
             // Off until the user picks an action. While it is off a single tap never has to wait.

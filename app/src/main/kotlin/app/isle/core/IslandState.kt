@@ -58,6 +58,9 @@ sealed interface IslandEvent {
     /** Moves the main pill through the activities. +1 is the next one, -1 the previous. */
     data class Switch(val step: Int) : IslandEvent
 
+    /** Shows the activity again that was dismissed last. */
+    data object BringBack : IslandEvent
+
     data object OpenQuickActions : IslandEvent
 
     data object TouchedOutside : IslandEvent
@@ -91,7 +94,7 @@ data class IslandModel(
     val waiting: List<LiveActivity> = emptyList(),
     /** The activity the user swiped to. Null means "whatever ranks highest". */
     val focusId: String? = null,
-    /** Hidden by the user until their source removes them. */
+    /** Hidden by the user until they bring them back or the source removes them. In order, latest last. */
     val dismissed: Set<String> = emptySet(),
     val blockers: Set<Blocker> = emptySet(),
     /** Package of the app in front. What it has to say is on the screen already. */
@@ -111,6 +114,9 @@ data class IslandModel(
 
     val LiveActivity.isInFront: Boolean
         get() = !urgent && packageName != null && packageName == foreground
+
+    /** What [IslandEvent.BringBack] would show. Null when nothing that was dismissed is still going on. */
+    val dismissedLast: LiveActivity? get() = dismissed.lastOrNull { it in queue }?.let { queue[it] }
 
     /** Where the island goes when nothing is expanded or peeking. */
     fun restingState(): IslandState {

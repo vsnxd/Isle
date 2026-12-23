@@ -1,6 +1,7 @@
 package app.isle.core
 
 import app.isle.core.IslandEvent.Blocked
+import app.isle.core.IslandEvent.BringBack
 import app.isle.core.IslandEvent.Collapse
 import app.isle.core.IslandEvent.Configured
 import app.isle.core.IslandEvent.Dismiss
@@ -327,6 +328,47 @@ class IslandMachineTest {
     // region Hiding
 
     @Test
+    fun `dismissed activities come back, the latest first`() {
+        send(Posted(timerActivity), Posted(music), Dismiss("timer"), Dismiss("music"))
+        assertEquals(IslandState.Idle, state)
+        send(BringBack)
+        assertEquals(IslandState.Compact(music), state)
+        assertEquals(listOf(Cue.SWITCH), cues)
+        send(BringBack)
+        assertEquals(IslandState.Split(timerActivity, music), state)
+        send(BringBack)
+        assertEquals(listOf(Cue.LIMIT), cues, "nothing is left")
+    }
+
+    @Test
+    fun `an activity that ended meanwhile does not come back`() {
+        send(Posted(timerActivity), Posted(music), Dismiss("timer"), Dismiss("music"), Removed("music"), BringBack)
+        assertEquals(IslandState.Compact(timerActivity), state)
+        send(Dismiss(), Removed("timer"), BringBack)
+        assertEquals(IslandState.Idle, state)
+        assertEquals(listOf(Cue.LIMIT), cues)
+    }
+
+    @Test
+    fun `swiping past the only activity brings back a dismissed one`() {
+        send(Posted(timerActivity), Posted(music), Dismiss("timer"), Switch(1))
+        assertEquals(IslandState.Split(timerActivity, music), state)
+        model = IslandModel()
+        send(Posted(timerActivity), Posted(music), Posted(parcel), Dismiss("timer"), Switch(1))
+        assertEquals(IslandState.Split(parcel, music), state, "with two on show it just switches")
+    }
+
+    @Test
+    fun `bringing back leaves alerts and quick actions alone`() {
+        send(Posted(music), Dismiss(), Posted(alert("battery")), BringBack)
+        assertIs<IslandState.Peek>(state)
+        send(Collapse, OpenQuickActions, BringBack)
+        assertEquals(IslandState.Expanded(Card.QuickActions), state)
+        send(Collapse, BringBack)
+        assertEquals(IslandState.Compact(music), state)
+    }
+
+    @Test
     fun `opening the app of an activity makes the island switch to another`() {
         val clock = timerActivity.copy(packageName = "clock")
         val player = music.copy(packageName = "player")
@@ -426,7 +468,7 @@ class IslandMachineTest {
                     10 -> PeekElapsed(model.peekToken)
                     11 -> Held(random.nextBoolean())
                     12 -> Blocked(if (random.nextBoolean()) setOf(Blocker.entries.random(random)) else emptySet())
-                    else -> listOf(OpenQuickActions, TouchedOutside, Configured(ActivityTier.entries.shuffled(random), random.nextBoolean())).random(random)
+                    else -> listOf(OpenQuickActions, TouchedOutside, BringBack, Configured(ActivityTier.entries.shuffled(random), random.nextBoolean())).random(random)
                 }
                 send(event)
                 checkInvariants("seed $seed, step $step, $event")

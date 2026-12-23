@@ -35,6 +35,7 @@ import kotlin.math.roundToInt
  * Takes no touches, so it can sit on top of the island without getting in the way of a finger.
  *
  * @param fillsWindow true in a window that is exactly as large as the island, see [TouchPad]
+ * @param canBringBack whether a dismissed activity is still going on
  * @param hideMessages keeps the sender of a message out of it, as on the lock screen
  */
 @Composable
@@ -42,6 +43,7 @@ internal fun IslandSemantics(
     scene: IslandSceneController,
     fillsWindow: Boolean,
     hideMessages: Boolean,
+    canBringBack: Boolean,
     onAction: (IslandAction, LiveActivity?) -> Unit,
 ) {
     val state = scene.state
@@ -75,6 +77,7 @@ internal fun IslandSemantics(
         } else {
             add(IslandAction.NOTIFICATION_SHADE)
         }
+        if (canBringBack) add(IslandAction.BRING_BACK)
     }
     val tapLabel = stringResource(tapAction.label)
     val holdLabel = stringResource(holdAction.label)

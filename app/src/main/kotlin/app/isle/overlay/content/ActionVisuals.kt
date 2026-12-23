@@ -15,6 +15,7 @@ val IslandAction.icon: Int
         IslandAction.EXPAND -> R.drawable.ic_keyboard_arrow_down
         IslandAction.COLLAPSE_OR_DISMISS -> R.drawable.ic_keyboard_arrow_up
         IslandAction.SWITCH_ACTIVITY -> R.drawable.ic_swap_horiz
+        IslandAction.BRING_BACK -> R.drawable.ic_undo
         IslandAction.QUICK_ACTIONS -> R.drawable.ic_apps
         IslandAction.NOTIFICATION_SHADE -> R.drawable.ic_notifications
         IslandAction.QUICK_SETTINGS -> R.drawable.ic_tune
@@ -39,6 +40,7 @@ val IslandAction.label: Int
         IslandAction.EXPAND -> R.string.action_expand
         IslandAction.COLLAPSE_OR_DISMISS -> R.string.action_collapse
         IslandAction.SWITCH_ACTIVITY -> R.string.action_switch
+        IslandAction.BRING_BACK -> R.string.action_bring_back
         IslandAction.QUICK_ACTIONS -> R.string.action_quick_actions
         IslandAction.NOTIFICATION_SHADE -> R.string.action_shade
         IslandAction.QUICK_SETTINGS -> R.string.action_quick_settings

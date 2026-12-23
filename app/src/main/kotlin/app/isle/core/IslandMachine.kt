@@ -11,6 +11,9 @@ package app.isle.core
  * | Peek              | by importance  | Expanded        | Expanded | resting  | resting        | limit    | Hidden  |
  * | Expanded          | waits          | Expanded        | limit    | resting  | resting        | next one | Hidden  |
  *
+ * Switch brings back a dismissed activity when there is no next one. BringBack does so in any state but
+ * Peek and Hidden.
+ *
  * "Resting" is Idle, Compact or Split, depending on what is in the queue.
  */
 object IslandMachine {
@@ -39,6 +42,7 @@ private class Reduction(private var model: IslandModel) {
             IslandEvent.Collapse -> collapse()
             is IslandEvent.Dismiss -> dismiss(event.id)
             is IslandEvent.Switch -> switch(event.step)
+            IslandEvent.BringBack -> bringBack()
             IslandEvent.OpenQuickActions -> openQuickActions()
             IslandEvent.TouchedOutside -> if (model.state is IslandState.Expanded) collapse()
             is IslandEvent.Held -> hold(event.held)
@@ -175,7 +179,8 @@ private class Reduction(private var model: IslandModel) {
 
     private fun hideActivity(id: String) {
         model = model.copy(
-            dismissed = model.dismissed + id,
+            // Moved to the end, in case it has been here before.
+            dismissed = model.dismissed - id + id,
             focusId = model.focusId.takeUnless { it == id },
         )
         rest()
@@ -187,11 +192,24 @@ private class Reduction(private var model: IslandModel) {
         if (state is IslandState.Hidden) return
         val items = model.visible
         val index = items.indexOfFirst { it.id == state.mainActivity?.id }
+        // Nothing else to switch to, except for what was waved away.
+        if (items.size == 1 && index == 0 && model.dismissedLast != null) return bringBack()
         if (items.size < 2 || index < 0 || state is IslandState.Peek) return play(Cue.LIMIT)
 
         val next = items[Math.floorMod(index + step, items.size)]
         model = model.copy(focusId = next.id)
         if (state is IslandState.Expanded) show(next, automatic = false) else rest()
+        play(Cue.SWITCH)
+    }
+
+    private fun bringBack() {
+        val state = model.state
+        if (state is IslandState.Hidden) return
+        val activity = model.dismissedLast
+        val isBusy = state is IslandState.Peek || state is IslandState.Expanded && state.mainActivity == null
+        if (activity == null || isBusy) return play(Cue.LIMIT)
+        model = model.copy(dismissed = model.dismissed - activity.id, focusId = activity.id)
+        if (state is IslandState.Expanded) show(activity, automatic = false) else rest()
         play(Cue.SWITCH)
     }
 

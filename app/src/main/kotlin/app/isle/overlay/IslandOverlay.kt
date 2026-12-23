@@ -344,7 +344,13 @@ internal class IslandOverlay(
     @Composable
     private fun SpokenIsland(fillsWindow: Boolean) {
         val screen by watcher.screen.collectAsState()
-        IslandSemantics(scene, fillsWindow, hideMessages = screen.isLocked, onAction = actions::run)
+        val model by graph.store.model.collectAsState()
+        IslandSemantics(
+            scene, fillsWindow,
+            hideMessages = screen.isLocked,
+            canBringBack = model.dismissedLast != null,
+            onAction = actions::run,
+        )
     }
 
     @Composable

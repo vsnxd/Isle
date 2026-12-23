@@ -16,7 +16,7 @@ Install Isle through ADB. Android 13 and later block the accessibility permissio
 3. In the folder with the download, run:
 
    ```bash
-   adb install -r Isle-1.3.0.apk
+   adb install -r Isle-1.4.0.apk
    ```
 
 4. Open Isle and follow the introduction. It explains the two permissions it needs, accessibility and notification access.
@@ -28,7 +28,7 @@ Install Isle through ADB. Android 13 and later block the accessibility permissio
 | Tap | Scroll to top | Scroll to top. Music: open the controls |
 | Hold | Quick actions | Open the card |
 | Swipe down | Notifications | Open the card |
-| Swipe sideways | | Next activity |
+| Swipe sideways | Bring back what you dismissed | Next activity, or what you dismissed |
 | Swipe up | | Close or dismiss |
 | Double tap | | Play or pause music |
 
