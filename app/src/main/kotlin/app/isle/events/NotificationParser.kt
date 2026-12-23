@@ -353,6 +353,35 @@ internal class NotificationParser(private val context: Context, private val cloc
         )
     }
 
+    /** Whatever else Android would pop up. Only asked for while the island takes that over. */
+    fun popup(sbn: StatusBarNotification, ranking: Ranking): Parsed? {
+        val notification = sbn.notification
+        if (notification.has(Notification.FLAG_GROUP_SUMMARY) || isMedia(notification) || ranking.isSuspended) return null
+        if (ranking.importance < NotificationManager.IMPORTANCE_HIGH) return null
+        if (ranking.suppressedVisualEffects and NotificationManager.Policy.SUPPRESSED_EFFECT_PEEK != 0) return null
+        val extras = notification.extras
+        val title = extras.text(Notification.EXTRA_TITLE)
+        val text = extras.text(Notification.EXTRA_BIG_TEXT) ?: extras.text(Notification.EXTRA_TEXT)
+        if (title == null && text == null) return null
+        val isHidden = text != null && text == hiddenText
+        val reply = notification.actions.orEmpty().firstOrNull(::isReply)
+        return Parsed(
+            content = ActivityContent.Message(
+                sender = title ?: appName(sbn.packageName),
+                text = text?.take(MAX_TEXT).orEmpty(),
+                canReply = reply != null && !isHidden,
+                isRedacted = isHidden,
+                actions = labels(notification),
+                isGeneral = true,
+            ),
+            tier = ActivityTier.NOTIFICATION,
+            handles = handles(notification, reply),
+            picture = Picture(notification.getLargeIcon(), Art.Style.ROUND),
+            accent = accent(notification),
+            stamp = 31 * (31 * notification.`when`.hashCode() + title.hashCode()) + text.hashCode(),
+        )
+    }
+
     /** Messaging apps leave the sender out, or name the user, for messages the user wrote. */
     private fun Person?.isSameAs(user: Person): Boolean =
         this == null || (key != null && key == user.key)

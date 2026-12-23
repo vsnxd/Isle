@@ -17,8 +17,8 @@ android {
         applicationId = "app.isle"
         minSdk = 30
         targetSdk = 37
-        versionCode = 4
-        versionName = "1.2.1"
+        versionCode = 5
+        versionName = "1.3.0"
     }
 
     buildTypes {
@@ -79,6 +79,8 @@ androidComponents {
     onVariants { variant ->
         val check = tasks.register<CheckPermissionsTask>("check${variant.name.replaceFirstChar(Char::uppercase)}Permissions") {
             allowed.add("android.permission.VIBRATE")
+            // Only takes effect when somebody grants it through ADB. See Popups.
+            allowed.add("android.permission.WRITE_SECURE_SETTINGS")
             // Added by androidx.core for receivers that only Isle itself may call.
             allowed.add(variant.applicationId.map { "$it.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" })
         }

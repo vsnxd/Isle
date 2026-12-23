@@ -32,6 +32,9 @@ class ActivityHub(private val store: IslandStore, private val settings: () -> Is
     /** Latest version of everything a source currently offers, including what settings hold back. */
     private val offered = LinkedHashMap<String, LiveActivity>()
 
+    /** Whether Android's own pop-ups are held back at the moment. */
+    var replacesPopups: () -> Boolean = { false }
+
     fun register(source: ActivitySource) {
         sources[source.prefix] = source
     }
@@ -94,7 +97,9 @@ class ActivityHub(private val store: IslandStore, private val settings: () -> Is
     private fun allows(activity: LiveActivity): Boolean {
         if (activity.id.startsWith("${DemoDirector.PREFIX}:")) return true
         val current = settings()
-        return activity.source in current.activities.sources && !current.ruleFor(activity.packageName).muted
+        if (current.ruleFor(activity.packageName).muted) return false
+        // With Android's pop-ups held back, a message that is left out here would not appear at all.
+        return activity.source in current.activities.sources || activity.content is ActivityContent.Message && replacesPopups()
     }
 }
 

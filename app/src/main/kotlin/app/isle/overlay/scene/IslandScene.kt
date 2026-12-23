@@ -207,7 +207,7 @@ private fun CardSlot(slot: Slot, controller: IslandSceneController, content: @Co
             transformOrigin = TransformOrigin(0.5f, 0f)
             revealed(slot, controller, zoom)
         },
-    ) { content() }
+    ) { CompositionLocalProvider(LocalHeroTop provides { slot.heroTop = it }) { content() } }
 }
 
 @Composable

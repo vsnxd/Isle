@@ -94,7 +94,7 @@ internal class NotificationFeed(
         if (parser.isMedia(notification)) onMedia(sbn.packageName, notification)
 
         val id = idOf(sbn)
-        val parsed = parser.parse(sbn, rank)
+        val parsed = parser.parse(sbn, rank) ?: if (hub.replacesPopups()) parser.popup(sbn, rank) else null
         if (parsed == null) {
             if (id in entries) forget(id)
             return
@@ -108,7 +108,9 @@ internal class NotificationFeed(
                 reply.complete(Unit)
                 return
             }
-            val isNews = isNew && !parsed.isOwn && parsed.stamp != previous?.parsed?.stamp &&
+            val isRepeat = parsed.content.isGeneral && previous != null &&
+                notification.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0
+            val isNews = isNew && !isRepeat && !parsed.isOwn && parsed.stamp != previous?.parsed?.stamp &&
                 rank.importance >= NotificationManager.IMPORTANCE_DEFAULT && rank.matchesInterruptionFilter()
             val activity = activity(id, entry)
             if (isNews) hub.post(activity) else hub.refresh(activity)

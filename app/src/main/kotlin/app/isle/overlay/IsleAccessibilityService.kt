@@ -24,6 +24,7 @@ class IsleAccessibilityService : AccessibilityService() {
         build()
         isleGraph.toggles.start()
         isleGraph.events.onOverlay(running = true)
+        isleGraph.popups.check()
         isleGraph.overlayRunning.value = true
         returnFrom(Errand.ACCESSIBILITY)
     }

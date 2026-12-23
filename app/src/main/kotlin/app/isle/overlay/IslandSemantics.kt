@@ -124,7 +124,10 @@ private fun LiveActivity.spoken(hideMessages: Boolean): String = when (val conte
         else content.label.withTime(content.clock)
     is ActivityContent.Navigation -> stringResource(R.string.spoken_navigation, content.distance, content.instruction)
     is ActivityContent.Progress -> listOfNotNull(content.title, content.status, content.detail).joinToString(", ")
-    is ActivityContent.Message -> stringResource(R.string.spoken_message, if (hideMessages) appName else content.sender)
+    is ActivityContent.Message -> {
+        val who = if (hideMessages) appName else content.sender
+        stringResource(if (content.isGeneral) R.string.spoken_notification else R.string.spoken_message, who)
+    }
     is ActivityContent.System -> when (val alert = content.alert) {
         is SystemAlert.Charging -> stringResource(R.string.charging_level, alert.level)
         is SystemAlert.LowBattery -> stringResource(R.string.battery_left, alert.level)

@@ -71,6 +71,8 @@ data class Activities(
     val split: Boolean = true,
     val sources: Set<Source> = Source.entries.toSet(),
     val alerts: Set<Alert> = Alert.entries.toSet(),
+    /** The island shows every pop-up, and Android none. Needs a permission from ADB. */
+    val replacePopups: Boolean = false,
 )
 
 @Serializable

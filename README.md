@@ -16,7 +16,7 @@ Install Isle through ADB. Android 13 and later block the accessibility permissio
 3. In the folder with the download, run:
 
    ```bash
-   adb install -r Isle-1.2.1.apk
+   adb install -r Isle-1.3.0.apk
    ```
 
 4. Open Isle and follow the introduction. It explains the two permissions it needs, accessibility and notification access.
@@ -33,6 +33,16 @@ Install Isle through ADB. Android 13 and later block the accessibility permissio
 | Double tap | | Play or pause music |
 
 Tapping the status bar beside the island scrolls to the top as well, whatever the island shows. All gestures, the size, colours, motion and priorities can be changed in the app. "Play the demo" shows everything once.
+
+### Replace Android's pop-ups
+
+Isle can show all pop-up notifications in the island instead of Android's own. Run this once, then switch it on in Isle under "Pop-ups":
+
+```bash
+adb shell pm grant app.isle android.permission.WRITE_SECURE_SETTINGS
+```
+
+Switch it off again before you uninstall Isle, or Android's pop-ups can stay off.
 
 ## Good to know
 

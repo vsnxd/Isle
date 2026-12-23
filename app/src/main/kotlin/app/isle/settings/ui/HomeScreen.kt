@@ -76,6 +76,7 @@ internal fun HomeScreen(graph: IsleGraph, access: Access, settings: IsleSettings
         item {
             Group(stringResource(R.string.home_group_content)) {
                 link(stringResource(R.string.activities_title), { open(ActivitiesPage) }, stringResource(R.string.activities_detail)) { RowIcon(R.drawable.ic_view_agenda) }
+                link(stringResource(R.string.popups_title), { open(PopupsPage) }, stringResource(R.string.popups_detail)) { RowIcon(R.drawable.ic_notifications) }
                 link(stringResource(R.string.apps_title), { open(AppsPage) }, stringResource(R.string.apps_detail)) { RowIcon(R.drawable.ic_apps) }
                 link(stringResource(R.string.visibility_title), { open(VisibilityPage) }, stringResource(R.string.visibility_detail)) { RowIcon(R.drawable.ic_visibility_off) }
             }

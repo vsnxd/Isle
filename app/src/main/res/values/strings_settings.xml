@@ -129,6 +129,18 @@
     <string name="move_down">Move down</string>
     <string name="place_in_list">%1$d of %2$d</string>
 
+    <!-- Settings: pop-ups -->
+    <string name="popups_title">Pop-ups</string>
+    <string name="popups_detail">Notifications in the island instead of Android’s own</string>
+    <string name="popups_intro">Normally a new message appears twice: as Android’s pop-up and in the island. With this switch, only the island shows it, along with every other notification that would pop up.</string>
+    <string name="popups_switch">Replace Android’s pop-ups</string>
+    <string name="popups_switch_detail">Sound, vibration and the notification shade stay as they are</string>
+    <string name="popups_needs_access">Isle needs notification access for this. You can allow it under Access and battery.</string>
+    <string name="popups_command_title">One command is needed</string>
+    <string name="popups_command_text">Android lets no app switch off its pop-ups. You can permit it from a computer: connect the phone as you did to install Isle, and run this command once. This page notices by itself.</string>
+    <string name="popups_copy">Copy command</string>
+    <string name="popups_details">While the island is hidden, for example in fullscreen apps, in games and on the lock screen, Android’s pop-ups come back by themselves. Apps you have muted show no pop-up at all.\n\nSwitch this off before you uninstall Isle. Otherwise Android’s pop-ups can stay off.</string>
+
     <!-- Settings: apps -->
     <string name="apps_title">Apps</string>
     <string name="apps_detail">Exceptions for single apps</string>
@@ -235,7 +247,7 @@
     <string name="privacy_storage">What is stored</string>
     <string name="privacy_storage_text">Only your settings, including the apps you made exceptions for. They stay on this phone and are not backed up.</string>
     <string name="privacy_permissions">Permissions</string>
-    <string name="privacy_permissions_text">Vibration, for haptics. Accessibility and notification access can be taken back in the system settings at any time.</string>
+    <string name="privacy_permissions_text">Vibration, for haptics. If you allow it through ADB, also the switch for Android’s pop-ups. Accessibility and notification access can be taken back in the system settings at any time.</string>
     <string name="licences">Licences</string>
     <string name="licence_font">Google Sans Flex</string>
     <string name="licence_font_detail">SIL Open Font License 1.1</string>

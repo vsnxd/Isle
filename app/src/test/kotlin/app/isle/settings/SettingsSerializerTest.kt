@@ -30,7 +30,7 @@ class SettingsSerializerTest {
             look = Look(AccentMode.WHITE, keyline = false),
             motion = Motion(MotionPreset.EXTRA_BOUNCY, reduce = true, haptics = false),
             scroll = Scroll(enabled = false, stripHeight = 40),
-            activities = Activities(ActivityTier.entries.reversed(), split = false, sources = setOf(Source.CALLS), alerts = emptySet()),
+            activities = Activities(ActivityTier.entries.reversed(), split = false, sources = setOf(Source.CALLS), alerts = emptySet(), replacePopups = true),
             visibility = Visibility(hideInFullscreen = false, hideInGames = false, hideOnLockScreen = false, hideInLandscape = true),
         ).withRule("com.example", AppRule(muted = true)).let {
             it.copy(gestures = it.gestures.with(Gesture.DOUBLE_TAP, isActive = false, IslandAction.SCREENSHOT))

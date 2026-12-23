@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -33,6 +32,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -52,8 +52,11 @@ import app.isle.core.SystemAlert
 import app.isle.design.IslandType
 import app.isle.gestures.IslandAction
 import app.isle.overlay.scene.CardInsets
+import app.isle.overlay.scene.HeaderPlacement
 import app.isle.overlay.scene.IslandDimens
 import app.isle.overlay.scene.IslandSceneController
+import app.isle.overlay.scene.LocalHeroTop
+import kotlin.math.roundToInt
 
 /** Full card, or the short [banner] version shown while peeking. */
 @Composable
@@ -74,45 +77,53 @@ fun ActivityCard(activity: LiveActivity, banner: Boolean, insets: CardInsets) {
 
 /**
  * First row of every card: room for the hero, text that starts below the camera, and something on
- * the right.
+ * the right, all on one centre line.
  */
 @Composable
 private fun CardHeader(
     insets: CardInsets,
     banner: Boolean = false,
-    /** Puts [trailing] on the first line of text instead of the top corner. */
+    /** Puts [trailing] next to the first line of text instead of the middle. */
     trailingOnTextLine: Boolean = false,
     /** Makes the hero a button that opens the app. The picture itself is drawn on top of all content. */
     onHeroClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     text: @Composable ColumnScope.() -> Unit,
 ) {
-    val density = LocalDensity.current
     val hero = if (banner) IslandSceneController.BANNER_HERO_DP.dp else IslandDimens.CardHero
-    val start = with(density) { insets.start.toDp() }
-    val center = with(density) { insets.center.toDp() }
-    val end = with(density) { insets.end.toDp() }
-    Row(Modifier.fillMaxWidth().padding(horizontal = IslandDimens.CardPadding)) {
-        val label = stringResource(R.string.action_open_app)
-        Spacer(
-            Modifier.padding(top = start).size(hero).then(
-                if (onHeroClick == null) Modifier
-                else Modifier
-                    .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onHeroClick)
-                    .semantics { contentDescription = label },
-            ),
+    val label = stringResource(R.string.action_open_app)
+    val report = LocalHeroTop.current
+    Layout(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = IslandDimens.CardPadding),
+        content = {
+            Spacer(
+                Modifier.size(hero).then(
+                    if (onHeroClick == null) Modifier
+                    else Modifier
+                        .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onHeroClick)
+                        .semantics { contentDescription = label },
+                ),
+            )
+            Column(content = text)
+            Box { trailing?.invoke() }
+        },
+    ) { (picture, words, side), constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val picturePlaced = picture.measure(loose)
+        val sidePlaced = side.measure(loose)
+        val sideGap = if (sidePlaced.width > 0) 10.dp.roundToPx() else 0
+        val textStart = picturePlaced.width + 14.dp.roundToPx()
+        val textWidth = (constraints.maxWidth - textStart - sideGap - sidePlaced.width).coerceAtLeast(0)
+        val wordsPlaced = words.measure(loose.copy(maxWidth = textWidth))
+        val at = HeaderPlacement.of(
+            insets, picturePlaced.height.toFloat(), wordsPlaced.height.toFloat(), sidePlaced.height.toFloat(),
         )
-        Column(
-            Modifier
-                .weight(1f)
-                .padding(start = 14.dp, top = center)
-                // Lines up with the hero when the text is shorter than what is left of it.
-                .heightIn(min = (start + hero - center).coerceAtLeast(0.dp)),
-            verticalArrangement = Arrangement.Center,
-            content = text,
-        )
-        if (trailing != null) {
-            Box(Modifier.padding(top = if (trailingOnTextLine) center else end, start = 10.dp)) { trailing() }
+        report(at.hero)
+        layout(constraints.maxWidth, at.height.roundToInt()) {
+            picturePlaced.placeRelative(0, at.hero.roundToInt())
+            wordsPlaced.placeRelative(textStart, at.text.roundToInt())
+            val sideTop = if (trailingOnTextLine) at.text else at.trailing
+            sidePlaced.placeRelative(constraints.maxWidth - sidePlaced.width, sideTop.roundToInt())
         }
     }
 }
@@ -164,7 +175,7 @@ private fun MediaCard(activity: LiveActivity, media: ActivityContent.Media, inse
             send(ActivityCommand.Open)
         }
         CardHeader(insets, onHeroClick = openApp, trailing = {
-            Waveform(media.isPlaying, accent, Modifier.padding(top = 10.dp), width = 30.dp, height = 26.dp)
+            Waveform(media.isPlaying, accent, width = 30.dp, height = 26.dp)
         }) {
             CardTitle(media.title.ifBlank { activity.appName })
             CardDetail(media.artist)
@@ -214,7 +225,7 @@ private fun CallCard(activity: LiveActivity, call: ActivityContent.Call, insets:
 
     Box(Modifier.padding(bottom = 18.dp)) {
         CardHeader(insets, trailing = {
-            Row(Modifier.padding(top = 4.dp), Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (ringing) {
                     if (call.canDecline) {
                         IslandIconButton(

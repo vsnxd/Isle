@@ -10,12 +10,16 @@ import app.isle.events.ArtStore
 import app.isle.events.DemoDirector
 import app.isle.events.DeviceToggles
 import app.isle.events.EventSources
+import app.isle.events.Popups
 import app.isle.settings.IsleSettings
 import app.isle.settings.SettingsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 class IsleApp : Application() {
     val graph: IsleGraph by lazy { IsleGraph(this) }
@@ -37,6 +41,12 @@ class IsleGraph(context: Context) {
 
     /** True while the accessibility service is connected and the island can be drawn. */
     val overlayRunning = MutableStateFlow(false)
+
+    val popups = Popups(context, scope).also { popups ->
+        hub.replacesPopups = popups::isHolding
+        val isVisible = store.model.map { it.blockers.isEmpty() }.distinctUntilChanged()
+        popups.start(settings.settings, combine(overlayRunning, events.listenerConnected, isVisible) { a, b, c -> a && b && c })
+    }
 
     /** Set while the person is in the system settings on behalf of Isle. */
     var errand: Errand? = null

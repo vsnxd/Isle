@@ -96,6 +96,8 @@ sealed interface ActivityContent {
         /** The system hid the real text, for example because it contains a one-time code. */
         val isRedacted: Boolean = false,
         val delivery: Delivery = Delivery.NONE,
+        /** Any other notification, shown here in place of Android's pop-up. */
+        val isGeneral: Boolean = false,
         val actions: List<ActionLabel> = emptyList(),
     ) : ActivityContent {
         enum class Delivery { NONE, SENDING, SENT, FAILED }

@@ -92,6 +92,8 @@ class IslandSceneController(
         val present: Boolean,
         /** With reduced motion: which content is shown where. A morph only cares about the shape. */
         val picture: Any? = null,
+        /** Only here so that artwork moves along when the text beside it changes. */
+        val heroTop: Float? = null,
     )
 
     /** Follows changes in state, display and measured content. Runs until cancelled. */
@@ -313,7 +315,7 @@ class IslandSceneController(
                     } else {
                         merged
                     }
-                Target(frame, shape, present = true, picture)
+                Target(frame, shape, present = true, picture, slot.heroTop.takeUnless { it.isNaN() })
             }
         }
     }
@@ -587,7 +589,7 @@ class IslandSceneController(
         }
         return when (val key = state.slotKey()) {
             is SlotKey.Sides -> sidesHeroBox(layout, next.frame)
-            is SlotKey.ActivityCard -> cardHeroBox(layout, next.frame, key.banner)
+            is SlotKey.ActivityCard -> cardHeroBox(layout, slots.firstOrNull { it.key == key }, key.banner)
             SlotKey.QuickActions, null -> null
         }
     }
@@ -597,15 +599,14 @@ class IslandSceneController(
         return HeroBox(layout.leadOffset() + side / 2f, frame.height / 2f, side)
     }
 
-    private fun cardHeroBox(layout: IslandLayout, frame: Frame, banner: Boolean): HeroBox {
+    private fun cardHeroBox(layout: IslandLayout, slot: Slot?, banner: Boolean): HeroBox {
         val padding = with(density) { IslandDimens.CardPadding.toPx() }
         val side = if (banner) dp(BANNER_HERO_DP) else with(density) { IslandDimens.CardHero.toPx() }
-        val top = heroTop(layout, banner)
-        val y = if (banner) maxOf(top + side / 2f, frame.height / 2f) else top + side / 2f
-        return HeroBox(padding + side / 2f, y, side)
+        val top = slot?.heroTop?.takeUnless { it.isNaN() } ?: heroTop(layout, banner)
+        return HeroBox(padding + side / 2f, top + side / 2f, side)
     }
 
-    /** Next to a corner camera there is no room for the artwork, so it moves below. */
+    /** An estimate until the card has been measured. See [HeaderPlacement]. */
     private fun heroTop(layout: IslandLayout, banner: Boolean): Float {
         val padding = dp(if (banner) 14f else 18f)
         val side = layout.anchor.camera.side
@@ -759,7 +760,7 @@ class IslandSceneController(
             val heroFrom = morph.heroFrom
             if (morph.hero != null && heroFrom != null && layout != null) {
                 val heroTo =
-                    if (morph.expanding) cardHeroBox(layout, to, banner = false) else sidesHeroBox(layout, to)
+                    if (morph.expanding) cardHeroBox(layout, morph.arriving, banner = false) else sidesHeroBox(layout, to)
                 morph.hero.box.snapTo(
                     HeroBox(
                         lerp(heroFrom.x, heroTo.x, inside),
@@ -844,7 +845,7 @@ class IslandSceneController(
         }
         // Head for the destination right away. The state change that follows only fine-tunes it.
         val shape = if (morph.expanding) mergedBubble(layout) else bubble.targetValue
-        moveTo(Target(to, shape, present = true), release)
+        moveTo(Target(to, shape, present = true, heroTop = morph.arriving?.heroTop?.takeUnless { it.isNaN() }), release)
         val before = state
         scope.launch {
             repeat(COMMIT_GRACE_FRAMES) { withFrameNanos { } }

@@ -4,6 +4,11 @@
 
     <uses-permission android:name="android.permission.VIBRATE" />
 
+    <!-- Never granted by installing Isle, only by hand through ADB. Turns Android's own pop-ups off and on. -->
+    <uses-permission
+        android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
+
     <!-- Lets Isle see which launchable apps exist, for per-app rules and to recognise games. -->
     <queries>
         <intent>

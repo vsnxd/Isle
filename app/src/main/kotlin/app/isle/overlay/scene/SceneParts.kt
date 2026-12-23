@@ -88,6 +88,9 @@ class Slot(val key: SlotKey, activity: LiveActivity?) {
     var trailWidth by mutableFloatStateOf(Float.NaN)
     var cardHeight by mutableFloatStateOf(Float.NaN)
 
+    /** Where the card wants its artwork, from its top edge. Depends on how much text is beside it. */
+    var heroTop by mutableFloatStateOf(Float.NaN)
+
     /** Null until the content has been measured, so the island never moves to a guess. */
     fun frameIn(layout: IslandLayout): Frame? = when (key) {
         is SlotKey.Sides ->

@@ -91,6 +91,7 @@ Buttons go the other way. A card calls `ActivityHub.perform`, which hands an `Ac
 - The springs come from Material's `MotionScheme`: `standard()` for Calm, `expressive()` for Expressive and a looser variant for Extra Bouncy. Each one starts with the speed of whatever it interrupts, including a finger. Shapes never use tweens.
 - Animated values are only read while drawing and placing. A running animation causes no recomposition and no measuring.
 - Content is laid out once at its final size, then fades, scales and sharpens in shortly after the container has started to move. Album art and icons travel between pill, bubble and card.
+- In a card, artwork, text and buttons share one centre line (`HeaderPlacement`). The text sets it, because it has to stay below a camera in the middle.
 - With reduced motion (Android's setting or Isle's own switch) shapes cross-fade and nothing overshoots.
 - A resting island draws no frames. The waveform is the only loop. It runs at 30 fps while music plays and stops with it.
 
@@ -130,13 +131,23 @@ Android hides apps from each other. Many players look up who sends a command, ca
 
 Since Android 15, the system hides messages with one-time codes from notification listeners. Isle recognises the placeholder text, says that Android hid the message, and offers no reply.
 
+### Replacing Android's pop-ups
+
+Android has one switch for all pop-ups, `heads_up_notifications_enabled`. With the permission from ADB and the option switched on, `Popups` turns it off, and `NotificationParser.popup` brings everything into the island that would have popped up. The switch outlives Isle's process, so it is only off while the accessibility service and the notification listener run and nothing hides the island. In fullscreen, in games, on the lock screen and when a service stops, Android's pop-ups come back.
+
+If they ever stay off, for example because Isle was uninstalled while the option was on:
+
+```bash
+adb shell settings put global heads_up_notifications_enabled 1
+```
+
 ### Settings
 
 Everything the user can change is one serialisable `IsleSettings` object in DataStore. The live preview draws the same `IslandScene` as the overlay.
 
 ### Privacy
 
-- The manifest asks for `VIBRATE` and nothing else. AndroidX adds a private permission that keeps other apps away from Isle's own broadcast receivers. If a library ever adds anything beyond that, `CheckPermissionsTask` in `app/build.gradle.kts` fails the build.
+- The manifest asks for `VIBRATE`, and for `WRITE_SECURE_SETTINGS`, which installing Isle does not grant. Only a command through ADB does, and it is used for nothing but the switch for Android's pop-ups. AndroidX adds a private permission that keeps other apps away from Isle's own broadcast receivers. If a library ever adds anything beyond that, `CheckPermissionsTask` in `app/build.gradle.kts` fails the build.
 - Notification content stays in memory for as long as its notification exists. It is never logged or written to disk. The settings are the only file.
 - The accessibility service subscribes to window events only. Scroll to top looks at positions, sizes and supported actions, not at text.
 - Backup and device transfer are switched off.
@@ -187,6 +198,7 @@ Isle/
         │       │   │   ├── IslandSceneController.kt  turns states and drags into springs
         │       │   │   ├── IslandScene.kt            draws the shape and places the content
         │       │   │   ├── IslandLayout.kt           sizes and distances
+        │       │   │   ├── HeaderPlacement.kt        the common centre line in a card
         │       │   │   ├── IslandAnchor.kt, Frame.kt, SceneParts.kt, SceneHost.kt
         │       │   │   ├── Goo.kt                    liquid neck between pill and bubble
         │       │   │   └── SmoothCorners.kt          continuous corners
@@ -216,6 +228,7 @@ Isle/
         │       │   ├── NotificationText.kt    splits directions, names call buttons
         │       │   ├── ClockReader.kt     finds the clock in custom timer layouts
         │       │   ├── MediaMonitor.kt    media sessions
+        │       │   ├── Popups.kt          turns Android's own pop-ups off and on
         │       │   ├── MediaButtons.kt    previous, pause and next in a media notification
         │       │   ├── SystemMonitor.kt   power, audio devices, ringer, torch
         │       │   ├── DeviceToggles.kt   torch and ringer switches
@@ -276,6 +289,8 @@ Version 1.0.0 was then checked by script on an emulator for every version from A
 Version 1.1.0 changed fullscreen detection, the size of the island and what a tap does. Those changes and the main gestures were checked on emulators with Android 11, 17 and 18 Beta 2, on a narrow phone and on a tablet.
 
 Version 1.2.0 switches away from the activity of the open app, recognises the timers of current Google Clock versions and reaches players that ignore outside commands. This was checked on Android 11 and 18 Beta 2, with a Media3 player and one that only has notification buttons.
+
+From version 1.3.0 on, only Android 15 to 18 are tested. Older versions back to Android 11 still install, but nothing is checked there any more.
 
 ## Manual test checklist
 
@@ -351,6 +366,7 @@ Version 1.2.0 switches away from the activity of the open app, recognises the ti
 - [ ] The island is back after a restart of the phone, without opening the app.
 - [ ] After a forced stop, the home page says that Isle is off or stopped and leads to the fix.
 - [ ] 📱 The island is still there after a night with the phone's battery saver on.
+- [ ] With "Replace Android's pop-ups" on, messages and other notifications appear in the island only. In a fullscreen app and after switching Isle off, Android's pop-ups are back.
 - [ ] App info lists no permissions, and `adb logcat` shows no message text.
 
 ## Platform limitations
@@ -365,7 +381,7 @@ Version 1.2.0 switches away from the activity of the open app, recognises the ti
 
 **What Android keeps to itself**
 
-- Heads-up notifications and Android's own Live Update chips still appear. An app cannot suppress them, so some events show up twice.
+- Android's own pop-ups still appear unless Isle has been given a permission through ADB. Live Update chips always do, so some events show up twice.
 - While the touch strip is on, icons and chips in the status bar cannot be tapped.
 - The clock and the status icons cannot be moved. A wide island can cover them.
 - The notification shade follows the finger on Android 12 and later, and only after a quick swipe. Otherwise it opens by itself.

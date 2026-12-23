@@ -89,6 +89,7 @@
     <string name="spoken_timer_done">%1$s is done</string>
     <string name="spoken_navigation">%1$s, %2$s</string>
     <string name="spoken_message">Message from %1$s</string>
+    <string name="spoken_notification">Notification: %1$s</string>
     <string name="spoken_bt_on">%1$s connected</string>
     <string name="spoken_bt_off">%1$s disconnected</string>
     <string name="spoken_ringer">Ringer: %1$s</string>
