@@ -368,6 +368,35 @@ class IslandMachineTest {
         assertEquals(IslandState.Compact(music), state)
     }
 
+    private val stacked = Configured(ActivityTier.DefaultOrder, allowSplit = false, stacks = true)
+
+    @Test
+    fun `stacked activities lie under the one on show, the next one first`() {
+        send(stacked, Posted(timerActivity))
+        assertEquals(emptyList(), model.behind, "one is no stack")
+        send(Posted(music), Posted(parcel), Posted(call))
+        assertEquals(IslandState.Compact(call), state)
+        assertEquals(listOf(timerActivity, music), model.behind, "no more edges than anyone can count")
+        send(Switch(1))
+        assertEquals(IslandState.Compact(timerActivity), state)
+        assertEquals(listOf(music, parcel), model.behind)
+        send(Expand())
+        assertEquals(listOf(music, parcel), model.behind, "a card can be swiped as well")
+        send(OpenQuickActions)
+        assertEquals(emptyList(), model.behind)
+    }
+
+    @Test
+    fun `without stacking nothing lies underneath`() {
+        send(Posted(timerActivity), Posted(music))
+        assertEquals(emptyList(), model.behind)
+        send(stacked)
+        assertEquals(IslandState.Compact(timerActivity), state)
+        assertEquals(listOf(music), model.behind)
+        send(Posted(alert("battery")))
+        assertEquals(emptyList(), model.behind, "an alert is not part of the stack")
+    }
+
     @Test
     fun `an activity leaves the island while its app is open`() {
         val clock = timerActivity.copy(packageName = "clock")
@@ -475,7 +504,7 @@ class IslandMachineTest {
                     10 -> PeekElapsed(model.peekToken)
                     11 -> Held(random.nextBoolean())
                     12 -> Blocked(if (random.nextBoolean()) setOf(Blocker.entries.random(random)) else emptySet())
-                    else -> listOf(OpenQuickActions, TouchedOutside, BringBack, Configured(ActivityTier.entries.shuffled(random), random.nextBoolean())).random(random)
+                    else -> listOf(OpenQuickActions, TouchedOutside, BringBack, Configured(ActivityTier.entries.shuffled(random), random.nextBoolean(), random.nextBoolean())).random(random)
                 }
                 send(event)
                 checkInvariants("seed $seed, step $step, $event")
@@ -488,6 +517,7 @@ class IslandMachineTest {
         assertTrue(model.waiting.size <= IslandMachine.MAX_WAITING_ALERTS, where)
         assertEquals(model.waiting.distinctBy { it.id }, model.waiting, where)
         assertEquals(ActivityTier.entries.toSet(), model.queue.order.toSet(), where)
+        assertTrue(model.behind.none { it.id == state.mainActivity?.id } && model.behind.all { it in model.visible }, where)
         when (val now = state) {
             is IslandState.Compact -> assertTrue(now.main in model.visible, where)
             is IslandState.Split -> {

@@ -246,7 +246,8 @@ private fun PreviewIsland(stage: PreviewStage, settings: IsleSettings, anchor: I
         stage.store.dispatch(settings.activities.configurationFor(layout))
     }
     LaunchedEffect(controller, stage) {
-        stage.store.model.map { it.state }.distinctUntilChanged().collect(controller::show)
+        stage.store.model.map { it.state to it.behind }.distinctUntilChanged()
+            .collect { (state, behind) -> controller.show(state, behind) }
     }
     IslandTheme(settings.motion.preset) {
         val accent = MaterialTheme.colorScheme.primary
@@ -257,7 +258,6 @@ private fun PreviewIsland(stage: PreviewStage, settings: IsleSettings, anchor: I
                 dynamicAccent = accent,
                 keyline = settings.look.keyline,
                 outline = settings.look.outline.shown(accent),
-                keepsOutline = settings.look.outline.always,
                 reducedMotion = settings.motion.reduce,
                 minTouch = (scale.minTouch / scale.unit).dp,
                 perform = stage.hub::perform,

@@ -10,14 +10,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.FrameRateCategory
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
@@ -37,6 +35,7 @@ import app.isle.overlay.content.QuickActionsCard
 import app.isle.overlay.content.SidesLead
 import app.isle.overlay.content.SidesTrail
 import app.isle.overlay.content.accentOf
+import app.isle.overlay.content.edgeOf
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
@@ -53,6 +52,7 @@ fun IslandScene(controller: IslandSceneController, modifier: Modifier = Modifier
     val environment = LocalIslandEnvironment.current
     val silhouette = remember { Path() }
     val outline = remember { Path() }
+    val edge = remember { Path() }
     val keyline = environment.keyline
 
     Box(
@@ -79,6 +79,13 @@ fun IslandScene(controller: IslandSceneController, modifier: Modifier = Modifier
                 val originX = size.width / 2f
                 val blend = controller.blendValue
                 controller.buildSilhouette(silhouette, originX)
+                for ((frame, activity) in controller.stackFrames()) {
+                    edge.rewind()
+                    edge.addSmoothRoundRect(frame.toRect().translate(originX, 0f), frame.corner)
+                    drawPath(edge, environment.edgeOf(activity))
+                    // Keeps the rims apart, whatever colours meet.
+                    drawPath(edge, Color.Black, style = Stroke(1.dp.toPx()))
+                }
                 val accent = controller.state.mainActivity?.let { environment.accentOf(it) }
                 if (keyline && accent != null) {
                     drawPath(silhouette, accent.copy(alpha = 0.34f * blend), style = Stroke(1.6.dp.toPx()))
@@ -89,10 +96,7 @@ fun IslandScene(controller: IslandSceneController, modifier: Modifier = Modifier
                     drawPath(outline, Color.Black, alpha = 1f - blend)
                     clipPath(outline) { drawPath(silhouette, Color.Black) }
                 }
-                clipPath(silhouette) {
-                    this@drawWithContent.drawContent()
-                    environment.outline?.let { drawOutline(it, environment.keepsOutline, controller, silhouette, originX) }
-                }
+                clipPath(silhouette) { this@drawWithContent.drawContent() }
             },
     ) {
         for (slot in controller.slots) {
@@ -113,31 +117,20 @@ fun IslandScene(controller: IslandSceneController, modifier: Modifier = Modifier
         for (hero in controller.heroes) {
             key(hero.id) { HeroLayer(hero, controller) }
         }
+        environment.outline?.let { look ->
+            OutlineRing(look, controller, controller.springs.reduced) { ring ->
+                Modifier.islandLayer(ring.constraints) {
+                    val place = ring.place
+                    alpha = place?.alpha ?: 0f
+                    if (place == null) return@islandLayer
+                    translationX = place.center.x - size.width / 2f
+                    translationY = place.center.y - size.height / 2f
+                    scaleX = place.scaleX
+                    scaleY = place.scaleY
+                }
+            }
+        }
     }
-}
-
-/**
- * The outline around the camera.
- *
- * On the empty island it is the edge itself, so it moves along when that is pressed or pulled. As the
- * island opens, that edge fades and, if wanted, a ring stays behind around the camera. Both lie in the
- * same place at first, so one turns into the other unnoticed.
- */
-private fun DrawScope.drawOutline(
-    color: Color,
-    stays: Boolean,
-    controller: IslandSceneController,
-    silhouette: Path,
-    originX: Float,
-) {
-    val anchor = controller.layout?.anchor ?: return
-    if (anchor.ring <= 0f) return
-    val openness = controller.openness
-    // Clipped to the silhouette, so only the inner half of the line remains.
-    if (openness < 1f) drawPath(silhouette, color, alpha = 1f - openness, style = Stroke(2f * anchor.ring))
-    if (!stays || openness <= 0f || anchor.camera.side == CameraSide.NONE) return
-    val rest = anchor.idle.toRect().translate(originX, 0f).deflate(anchor.ring / 2f)
-    drawRoundRect(color, rest.topLeft, rest.size, CornerRadius(rest.height / 2f), Stroke(anchor.ring), alpha = openness)
 }
 
 /** Free space a card has to respect at its top edge, in pixels. */

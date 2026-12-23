@@ -57,6 +57,8 @@ fun stripActive(screen: Screen, settings: IsleSettings): Boolean =
         !screen.foregroundIsHome &&
         !settings.ruleFor(screen.foreground).noScroll
 
-/** The person's order of importance. A second activity only gets its bubble where there is room for it. */
+/** The person's order of importance. Beside a wide notch there is no room for a bubble, so there they are stacked. */
 fun Activities.configurationFor(layout: IslandLayout) =
-    IslandEvent.Configured(order, allowSplit = split && layout.hasRoomForBubble)
+    (split && !stacked && layout.hasRoomForBubble).let { bubble ->
+        IslandEvent.Configured(order, allowSplit = bubble, stacks = split && !bubble)
+    }

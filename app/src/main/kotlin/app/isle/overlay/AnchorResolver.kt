@@ -85,14 +85,12 @@ object AnchorResolver {
         } else {
             val shiftX = holeCenter - centerX
             val shiftY = placement.y * px
-            // Content keeps clear of an outline that stays.
-            val clear = if (outline.enabled && outline.always) (idleHeight - hole.height).coerceAtLeast(0f) / 2f else 0f
             Camera(
                 side = sideOf(holeCenter, facts.width),
-                left = shiftX - hole.width / 2f - clear,
-                top = hole.top + shiftY - clear,
-                right = shiftX + hole.width / 2f + clear,
-                bottom = hole.bottom + shiftY + clear,
+                left = shiftX - hole.width / 2f,
+                top = hole.top + shiftY,
+                right = shiftX + hole.width / 2f,
+                bottom = hole.bottom + shiftY,
             )
         }
         return IslandAnchor(

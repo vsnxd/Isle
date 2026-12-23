@@ -27,10 +27,10 @@ class SettingsSerializerTest {
             onboarded = true,
             accessibilityConsent = true,
             placements = mapOf("1080x2400@420" to Placement(x = 2.5f, y = -1f, size = 3f)),
-            look = Look(AccentMode.WHITE, keyline = false, Outline(enabled = true, color = -0x5a52, thickness = 3.5f, always = true)),
+            look = Look(AccentMode.WHITE, keyline = false, Outline(enabled = true, color = -0x5a52, thickness = 3.5f, speed = 0.5f, style = OutlineStyle.COMET)),
             motion = Motion(MotionPreset.EXTRA_BOUNCY, reduce = true, haptics = false),
             scroll = Scroll(enabled = false, stripHeight = 40),
-            activities = Activities(ActivityTier.entries.reversed(), split = false, sources = setOf(Source.CALLS), alerts = emptySet(), replacePopups = true),
+            activities = Activities(ActivityTier.entries.reversed(), split = false, stacked = true, sources = setOf(Source.CALLS), alerts = emptySet(), replacePopups = true),
             visibility = Visibility(hideInFullscreen = false, hideInGames = false, hideOnLockScreen = false, hideInLandscape = true),
         ).withRule("com.example", AppRule(muted = true)).let {
             it.copy(gestures = it.gestures.with(Gesture.DOUBLE_TAP, isActive = false, IslandAction.SCREENSHOT))

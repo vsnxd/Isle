@@ -265,8 +265,8 @@ private class Reduction(private var model: IslandModel) {
 
     private fun configure(event: IslandEvent.Configured) {
         val queue = model.queue.reordered(event.order)
-        if (queue == model.queue && event.allowSplit == model.allowSplit) return
-        model = model.copy(queue = queue, allowSplit = event.allowSplit)
+        if (queue == model.queue && event.allowSplit == model.allowSplit && event.stacks == model.stacks) return
+        model = model.copy(queue = queue, allowSplit = event.allowSplit, stacks = event.stacks)
         if (model.state is IslandState.Compact || model.state is IslandState.Split) rest()
     }
 

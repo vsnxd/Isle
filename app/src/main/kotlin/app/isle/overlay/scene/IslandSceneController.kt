@@ -53,6 +53,16 @@ class IslandSceneController(
     var state by mutableStateOf<IslandState>(IslandState.Hidden)
         private set
 
+    /** Activities under the one on show, whose edges peek out below it. Empty unless they are stacked. */
+    var behind by mutableStateOf<List<LiveActivity>>(emptyList())
+        private set
+
+    /** The same, but kept while the last edge slides back in. */
+    private var edges by mutableStateOf<List<LiveActivity>>(emptyList())
+
+    /** How many edges are out. */
+    private val pile = Animatable(0f)
+
     /** Content currently composed, oldest first. */
     val slots = mutableStateListOf<Slot>()
 
@@ -105,7 +115,8 @@ class IslandSceneController(
 
     // region Input from the outside
 
-    fun show(next: IslandState) {
+    fun show(next: IslandState, under: List<LiveActivity> = emptyList()) {
+        stack(under)
         if (next == state) return
         state = next
         val key = next.slotKey()
@@ -128,6 +139,17 @@ class IslandSceneController(
         switchDirection = 0f
         syncHeroes()
         if (drag == null) undim()
+    }
+
+    private fun stack(under: List<LiveActivity>) {
+        val before = behind.size
+        behind = under
+        if (under.size >= before || under.isNotEmpty()) edges = under + edges.drop(under.size)
+        if (under.size == before) return
+        scope.launch {
+            val count = under.size.toFloat()
+            if (springs.reduced) pile.snapTo(count) else pile.animateTo(count, springs.quick(0.01f))
+        }
     }
 
     fun placeOn(next: IslandLayout) {
@@ -221,13 +243,37 @@ class IslandSceneController(
             )
         }
 
-    /** 0 while the island has its empty shape, 1 once it has grown out of it. Pressing and pulling do not count. */
-    val openness: Float
+    /**
+     * The edges of a stack, lowest first: the same shape as the island, a little narrower and lower each
+     * time, so that only a rim shows once the island is drawn on top.
+     */
+    fun stackFrames(): List<Pair<Frame, LiveActivity>> {
+        val out = pile.value
+        if (out <= 0.01f) return emptyList()
+        val body = frame
+        return edges.withIndex().reversed().mapNotNull { (index, activity) ->
+            val shown = (out - index).coerceIn(0f, 1.15f)
+            if (shown <= 0.01f) return@mapNotNull null
+            val step = (index + shown)
+            val narrower = (dp(STACK_INSET_DP) * step).coerceAtMost(body.width / 4f)
+            body.copy(top = body.top + dp(STACK_RIM_DP) * step, width = body.width - 2f * narrower) to activity
+        }
+    }
+
+    /** Where the outline around the camera is drawn. Null once the island has grown out of its empty shape. */
+    internal val ringPlace: RingPlace?
         get() {
-            val layout = layout ?: return 0f
+            val anchor = layout?.anchor ?: return null
             val body = size.value
-            val grown = maxOf(body.width - layout.idle.width, body.height - layout.idle.height)
-            return smoothstep(dp(1f), dp(14f), grown)
+            val idle = anchor.idle
+            val grown = maxOf(body.width - idle.width, body.height - idle.height)
+            val alpha = 1f - smoothstep(dp(1f), dp(14f), grown)
+            if (alpha <= 0f || body.width <= 0f || body.height <= 0f) return null
+            val now = frame
+            val rest = place.value
+            // Only what pressing, pulling and nudging add. The camera itself does not move.
+            val shift = Offset(now.centerX - rest.x, now.centerY - rest.y - body.height / 2f)
+            return RingPlace(Offset(idle.centerX, idle.centerY) + shift, now.width / body.width, now.height / body.height, alpha)
         }
 
     /** Where the bubble is, also while the pill still hides it. */
@@ -888,6 +934,10 @@ class IslandSceneController(
 
     companion object {
         const val BANNER_HERO_DP = 42f
+
+        /** How far each edge of a stack comes out, and by how much it is narrower on either side. */
+        private const val STACK_RIM_DP = 4.5f
+        private const val STACK_INSET_DP = 5f
 
         /** How long content waits so that the container is seen to move first. */
         const val CONTENT_LAG_MS = 55L

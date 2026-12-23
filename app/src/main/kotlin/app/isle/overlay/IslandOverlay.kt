@@ -33,6 +33,7 @@ import app.isle.IsleGraph
 import app.isle.R
 import app.isle.core.IslandEvent
 import app.isle.core.IslandState
+import app.isle.core.LiveActivity
 import app.isle.design.IslandSprings
 import app.isle.design.IslandTheme
 import app.isle.design.scheme
@@ -170,7 +171,7 @@ internal class IslandOverlay(
 
         scope.launch { graph.settings.settings.filterNotNull().collect(::apply) }
         scope.launch {
-            graph.store.model.map { it.state }.distinctUntilChanged().collect(::show)
+            graph.store.model.map { it.state to it.behind }.distinctUntilChanged().collect { (state, behind) -> show(state, behind) }
         }
         scope.launch { graph.store.cues.collect(haptics::play) }
         scope.launch {
@@ -221,7 +222,7 @@ internal class IslandOverlay(
         graph.hub.reconsider()
     }
 
-    private fun show(state: IslandState) {
+    private fun show(state: IslandState, behind: List<LiveActivity>) {
         // Content can only be measured in a visible window, and the scene only moves once it has been.
         if (state !is IslandState.Hidden && (state !is IslandState.Idle || scene.layout?.anchor?.showIdle == true)) {
             window.wake()
@@ -229,7 +230,7 @@ internal class IslandOverlay(
         val isOpen = state is IslandState.Expanded
         if (!isOpen) window.setTyping(false)
         window.isOpen = isOpen
-        scene.show(state)
+        scene.show(state, behind)
     }
 
     private fun react(screen: Screen, settings: IsleSettings) {
@@ -277,7 +278,7 @@ internal class IslandOverlay(
         val layout = IslandLayout(anchor, Density(scale.unit), scale.minTouch)
         scene.placeOn(layout)
         graph.store.dispatch(settings.activities.configurationFor(layout))
-        show(graph.store.model.value.state)
+        graph.store.model.value.let { show(it.state, it.behind) }
         configureStrip(watcher.screen.value, settings)
     }
 
@@ -370,7 +371,6 @@ internal class IslandOverlay(
                     dynamicAccent = dynamicAccent,
                     keyline = settings.look.keyline,
                     outline = settings.look.outline.shown(dynamicAccent),
-                    keepsOutline = settings.look.outline.always,
                     reducedMotion = reduced,
                     minTouch = (scale.minTouch / scale.unit).dp,
                     hideMessages = screen.isLocked,

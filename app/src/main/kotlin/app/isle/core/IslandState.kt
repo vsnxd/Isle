@@ -75,7 +75,11 @@ sealed interface IslandEvent {
     /** Another app came to the front. */
     data class Foreground(val packageName: String?) : IslandEvent
 
-    data class Configured(val order: List<ActivityTier>, val allowSplit: Boolean) : IslandEvent
+    /**
+     * @param allowSplit shows a second activity in a bubble
+     * @param stacks shows that there are more by the edges of a pile, see [IslandModel.behind]
+     */
+    data class Configured(val order: List<ActivityTier>, val allowSplit: Boolean, val stacks: Boolean = false) : IslandEvent
 }
 
 sealed interface IslandEffect {
@@ -100,6 +104,7 @@ data class IslandModel(
     /** Package of the app in front. What it has to say is on the screen already. */
     val foreground: String? = null,
     val allowSplit: Boolean = true,
+    val stacks: Boolean = false,
     /** Opened by the machine rather than the user, so the machine may also close it. */
     val autoExpandedId: String? = null,
     val peekToken: Long = 0L,
@@ -115,6 +120,19 @@ data class IslandModel(
     private val LiveActivity.isInFront: Boolean
         get() = !urgent && packageName != null && packageName == foreground
 
+    /**
+     * What lies under the activity on show when activities are stacked, the next one first. Never more
+     * than the pile has edges, because beyond that it only matters that there are several.
+     */
+    val behind: List<LiveActivity>
+        get() {
+            if (!stacks || state is IslandState.Peek) return emptyList()
+            val items = visible
+            val index = items.indexOfFirst { it.id == state.mainActivity?.id }
+            if (index < 0) return emptyList()
+            return (1..minOf(items.size - 1, MAX_EDGES)).map { items[(index + it) % items.size] }
+        }
+
     /** What [IslandEvent.BringBack] would show. Null when nothing that was dismissed is still going on. */
     val dismissedLast: LiveActivity?
         get() = dismissed.reversed().firstNotNullOfOrNull { id -> queue[id]?.takeUnless { it.isInFront } }
@@ -128,5 +146,9 @@ data class IslandModel(
         val main = items[index]
         return if (items.size == 1 || !allowSplit) IslandState.Compact(main)
         else IslandState.Split(main, bubble = items[(index + 1) % items.size])
+    }
+
+    private companion object {
+        const val MAX_EDGES = 2
     }
 }

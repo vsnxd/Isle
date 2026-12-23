@@ -110,10 +110,6 @@ class AnchorResolverTest {
         assertEquals(plain.idle.centerY, ringed.idle.centerY, 0.01f)
         assertEquals(plain.camera, ringed.camera, "content may come as close as before")
         assertEquals(0f, plain.ring)
-
-        val kept = AnchorResolver.resolve(center, outline = outline.copy(always = true))
-        assertEquals(kept.idle.left, kept.camera.left, 0.01f, "content keeps clear of an outline that stays")
-        assertEquals(kept.idle.right, kept.camera.right, 0.01f)
     }
 
     @Test

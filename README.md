@@ -4,7 +4,7 @@ Isle turns the camera cutout of an Android phone into a small live island. It sh
 
 | | | |
 |---|---|---|
-| ![The empty island, a circle around the camera](docs/screenshots/empty-1.5.0.jpg) | ![The same with an orange outline](docs/screenshots/outline-1.5.0.jpg) | ![A timer, with the outline kept around the camera](docs/screenshots/outline-timer-1.5.0.jpg) |
+| ![The empty island, a circle around the camera](docs/screenshots/empty-1.5.0.jpg) | ![The same with a rainbow outline](docs/screenshots/outline-rainbow-1.6.0.jpg) | ![A timer stacked on top of music, whose edge shows below](docs/screenshots/stacked-1.6.0.jpg) |
 | ![A timer in the pill, with music in a bubble beside it](docs/screenshots/pill-1.5.0.jpg) | ![Music with artwork, seek bar and controls](docs/screenshots/music-1.5.0.jpg) | ![An incoming call with decline and answer](docs/screenshots/call-1.5.0.jpg) |
 | ![Navigation with the next turn](docs/screenshots/navigation-1.5.0.jpg) | ![A message with a reply field](docs/screenshots/message-1.5.0.jpg) | ![Quick actions such as flashlight and screenshot](docs/screenshots/quick-actions-1.5.0.jpg) |
 
@@ -17,7 +17,7 @@ Install Isle through ADB. Android 13 and later block the accessibility permissio
 3. In the folder with the download, run:
 
    ```bash
-   adb install -r Isle-1.5.0.apk
+   adb install -r Isle-1.6.0.apk
    ```
 
 4. Open Isle and follow the introduction. It explains the two permissions it needs, accessibility and notification access.
@@ -33,7 +33,7 @@ Install Isle through ADB. Android 13 and later block the accessibility permissio
 | Swipe up | | Close or dismiss |
 | Double tap | | Play or pause music |
 
-Tapping the status bar beside the island scrolls to the top as well, whatever the island shows. While an app is open, the island leaves out its activity. All gestures, the size, colours, motion, priorities and an optional outline around the camera can be changed in the app. "Play the demo" shows everything once.
+Tapping the status bar beside the island scrolls to the top as well, whatever the island shows. While an app is open, the island leaves out its activity. Several activities can sit side by side or be stacked. All gestures, the size, colours, motion, priorities and an optional outline around the camera can be changed in the app. "Play the demo" shows everything once.
 
 ### Replace Android's pop-ups
 
@@ -55,6 +55,11 @@ Switch it off again before you uninstall Isle, or Android's pop-ups can stay off
 
 <details>
 <summary>What changed in each version</summary>
+
+**1.6.0**
+- Several activities can be stacked. The edges of the ones below show that there is more to swipe to.
+- The outline has new styles: spinning rainbow, pulsing and a circling light, with adjustable speed.
+- The outline shows only while the island is empty.
 
 **1.5.0**
 - The empty island is a circle around the camera.

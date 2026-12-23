@@ -1,9 +1,11 @@
 package app.isle.overlay.content
 
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
 import app.isle.core.ActivityCommand
 import app.isle.core.ActivityContent
@@ -12,6 +14,7 @@ import app.isle.core.SystemAlert
 import app.isle.gestures.IslandAction
 import app.isle.overlay.scene.IslandDimens
 import app.isle.settings.Outline
+import app.isle.settings.OutlineStyle
 
 /** A picture shown in the island, with the colour that goes with it. */
 @Stable
@@ -51,10 +54,8 @@ class IslandEnvironment(
     val accentMode: AccentMode = AccentMode.FROM_CONTENT,
     val dynamicAccent: Color = Color.White,
     val keyline: Boolean = true,
-    /** Colour of the outline around the camera. Null without one. */
-    val outline: Color? = null,
-    /** The outline stays while the island shows something. */
-    val keepsOutline: Boolean = false,
+    /** Around the camera while the island is empty. Null without one. */
+    val outline: OutlineLook? = null,
     val reducedMotion: Boolean = false,
     /** For controls. A small island counts in smaller dp, but fingers do not shrink with it. */
     val minTouch: Dp = IslandDimens.MinTouch,
@@ -74,8 +75,19 @@ val LocalIslandEnvironment = staticCompositionLocalOf {
     IslandEnvironment(art = { null })
 }
 
-/** The colour to draw with, or null when there is no outline. */
-fun Outline.shown(wallpaper: Color): Color? = if (!enabled) null else color?.let { Color(it) } ?: wallpaper
+/**
+ * The rim of an activity further down in a stack. Opaque, so that it reads the same on every background,
+ * and darker than the accent, so that it stays behind the content.
+ */
+fun IslandEnvironment.edgeOf(activity: LiveActivity): Color = lerp(IslandColors.Rim, accentOf(activity), 0.78f)
+
+/** The outline around the camera, ready to be drawn. */
+@Immutable
+data class OutlineLook(val style: OutlineStyle, val color: Color, val speed: Float)
+
+/** Null when there is no outline. */
+fun Outline.shown(wallpaper: Color): OutlineLook? =
+    if (enabled) OutlineLook(style, color?.let { Color(it) } ?: wallpaper, speed) else null
 
 object IslandColors {
     val Text = Color.White
@@ -89,6 +101,7 @@ object IslandColors {
     val Orange = Color(0xFFFFB13B)
     val Blue = Color(0xFF6CB4FF)
     val Yellow = Color(0xFFFFE066)
+    val Rim = Color(0xFF2C2C31)
 }
 
 /** The colour of an activity. Calls stay green and warnings red, whatever the setting. */

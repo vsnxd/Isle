@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.isle.R
 import app.isle.settings.Outline
+import app.isle.settings.OutlineStyle
 import kotlin.math.roundToInt
 
 private class Swatch(@StringRes val name: Int, val color: Color?)
@@ -57,14 +58,22 @@ internal fun GroupScope.OutlineRows(outline: Outline, onChange: (Outline) -> Uni
         detail = stringResource(R.string.outline_switch_detail),
     )
     if (!outline.enabled) return
+    for (style in OutlineStyle.entries) {
+        choice(
+            title = stringResource(style.title),
+            selected = outline.style == style,
+            onSelect = { onChange(outline.copy(style = style)) },
+        )
+    }
     val pick = stringResource(R.string.outline_colour)
     val own = stringResource(R.string.outline_own_colour)
     val thickness = stringResource(R.string.outline_thickness)
-    panel {
+    val speed = stringResource(R.string.outline_speed)
+    if (outline.style != OutlineStyle.RAINBOW) panel {
         Text(pick, style = MaterialTheme.typography.bodyLarge)
         Swatches(outline.color) { onChange(outline.copy(color = it)) }
     }
-    slider(
+    if (outline.style != OutlineStyle.RAINBOW) slider(
         own, hueOf(outline.color), 0f..360f, 5f, { "${it.roundToInt()}°" },
         { onChange(outline.copy(color = HSVToColor(floatArrayOf(it, 0.7f, 1f)))) },
     )
@@ -72,13 +81,19 @@ internal fun GroupScope.OutlineRows(outline: Outline, onChange: (Outline) -> Uni
         thickness, outline.thickness, Outline.MIN..Outline.MAX, 0.5f, { "$it dp" },
         { onChange(outline.copy(thickness = it)) },
     )
-    toggle(
-        title = stringResource(R.string.outline_always),
-        checked = outline.always,
-        onChange = { onChange(outline.copy(always = it)) },
-        detail = stringResource(R.string.outline_always_detail),
+    if (outline.style.moves) slider(
+        speed, outline.speed, 0.25f..3f, 0.25f, { "$it×" },
+        { onChange(outline.copy(speed = it)) },
     )
 }
+
+private val OutlineStyle.title: Int
+    get() = when (this) {
+        OutlineStyle.SOLID -> R.string.outline_solid
+        OutlineStyle.RAINBOW -> R.string.outline_rainbow
+        OutlineStyle.PULSE -> R.string.outline_pulse
+        OutlineStyle.COMET -> R.string.outline_comet
+    }
 
 private fun hueOf(color: Int?): Float = FloatArray(3).also { colorToHSV(color ?: 0, it) }[0]
 

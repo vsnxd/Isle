@@ -51,12 +51,12 @@ internal fun IslandSemantics(
     val frame = scene.restingFrame ?: return
     val minTouch = scene.layout?.minTouch ?: return
     val main = state.mainActivity
-    val bubble = (state as? IslandState.Split)?.bubble
+    val others = listOfNotNull((state as? IslandState.Split)?.bubble) + scene.behind
 
     val spoken = when {
         main == null -> stringResource(R.string.island_idle)
-        bubble == null -> main.spoken(hideMessages)
-        else -> stringResource(R.string.island_two, main.spoken(hideMessages), bubble.spoken(hideMessages))
+        others.isEmpty() -> main.spoken(hideMessages)
+        else -> stringResource(R.string.island_two, main.spoken(hideMessages), others.map { it.spoken(hideMessages) }.joinToString(". "))
     }
     val isMedia = main?.content is ActivityContent.Media
     val tapAction = when {
@@ -71,7 +71,7 @@ internal fun IslandSemantics(
                 add(IslandAction.PLAY_PAUSE)
                 add(IslandAction.OPEN_APP)
             }
-            if (bubble != null) add(IslandAction.SWITCH_ACTIVITY)
+            if (others.isNotEmpty()) add(IslandAction.SWITCH_ACTIVITY)
             add(IslandAction.COLLAPSE_OR_DISMISS)
             add(IslandAction.SCROLL_TO_TOP)
         } else {

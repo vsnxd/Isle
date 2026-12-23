@@ -48,21 +48,35 @@ data class Look(
     val outline: Outline = Outline(),
 )
 
-/** A ring around the camera. */
+/** A ring around the camera while the island is empty. */
 @Serializable
 data class Outline(
     val enabled: Boolean = false,
-    /** ARGB. Null follows the wallpaper. */
+    val style: OutlineStyle = OutlineStyle.SOLID,
+    /** ARGB. Null follows the wallpaper. Without meaning for the rainbow. */
     val color: Int? = null,
     /** In dp. */
     val thickness: Float = 2f,
-    /** Stays around the camera while the island shows something. */
-    val always: Boolean = false,
+    /** Of a style that moves. 1 is normal. */
+    val speed: Float = 1f,
 ) {
     companion object {
         const val MIN = 1f
         const val MAX = 6f
     }
+}
+
+@Serializable
+enum class OutlineStyle {
+    SOLID,
+    RAINBOW,
+    PULSE,
+
+    /** A light that runs around the camera. */
+    COMET,
+    ;
+
+    val moves: Boolean get() = this != SOLID
 }
 
 @Serializable
@@ -87,7 +101,10 @@ data class Scroll(
 @Serializable
 data class Activities(
     val order: List<ActivityTier> = ActivityTier.DefaultOrder,
+    /** Shows that there is more than one activity, in the way [stacked] says. */
     val split: Boolean = true,
+    /** One on top of the other instead of side by side. */
+    val stacked: Boolean = false,
     val sources: Set<Source> = Source.entries.toSet(),
     val alerts: Set<Alert> = Alert.entries.toSet(),
     /** The island shows every pop-up, and Android none. Needs a permission from ADB. */

@@ -73,6 +73,9 @@ internal fun LookScreen(settings: IsleSettings, update: Update, onBack: () -> Un
                 OutlineRows(settings.look.outline) { next -> update { it.copy(look = it.look.copy(outline = next)) } }
             }
         }
+        if (settings.look.outline.enabled && settings.look.outline.style.moves) {
+            item { Note(stringResource(R.string.outline_battery)) }
+        }
         item {
             Group(stringResource(R.string.look_colour)) {
                 for (mode in AccentMode.entries) {

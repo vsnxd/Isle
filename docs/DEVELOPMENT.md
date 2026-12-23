@@ -65,7 +65,7 @@ Buttons go the other way. A card calls `ActivityHub.perform`, which hands an `Ac
 |---|---|
 | `Idle` | Small black circle around the camera, with an optional outline. Oblong around wide cutouts |
 | `Compact` | Icon on the left, live info on the right. Both sides of a centred camera are equally long |
-| `Split` | The same pill plus a bubble for a second activity |
+| `Split` | The same pill plus a bubble for a second activity. With "Stacked" chosen, and beside a wide notch, it stays `Compact` and the edges of the next activities show below it |
 | `Expanded` | Card with controls, or the quick actions |
 | `Peek` | Alert that leaves by itself |
 | `Hidden` | Nothing, for as long as there is a `Blocker` such as fullscreen, a game or the lock screen |
@@ -93,7 +93,7 @@ Buttons go the other way. A card calls `ActivityHub.perform`, which hands an `Ac
 - Content is laid out once at its final size, then fades, scales and sharpens in shortly after the container has started to move. Album art and icons travel between pill, bubble and card.
 - In a card, artwork, text and buttons share one centre line (`HeaderPlacement`). The text sets it, because it has to stay below a camera in the middle.
 - With reduced motion (Android's setting or Isle's own switch) shapes cross-fade and nothing overshoots.
-- A resting island draws no frames. The waveform is the only loop. It runs at 30 fps while music plays and stops with it.
+- A resting island draws no frames. There are two loops: the waveform while music plays, and an outline with a moving colour, if somebody chooses one (`OutlineRing`). Both run at 30 fps and stand still while nobody can see them.
 
 ### Gestures
 
@@ -198,6 +198,7 @@ Isle/
         │       │   │   ├── IslandSceneController.kt  turns states and drags into springs
         │       │   │   ├── IslandScene.kt            draws the shape and places the content
         │       │   │   ├── IslandLayout.kt           sizes and distances
+        │       │   │   ├── OutlineRing.kt            optional ring around the camera
         │       │   │   ├── HeaderPlacement.kt        the common centre line in a card
         │       │   │   ├── IslandAnchor.kt, Frame.kt, SceneParts.kt, SceneHost.kt
         │       │   │   ├── Goo.kt                    liquid neck between pill and bubble
@@ -303,7 +304,7 @@ From version 1.3.0 on, only Android 15 to 18 are tested. Older versions back to 
 
 **Overlay**
 
-- [ ] The empty island is a circle that hides the camera completely. With content it becomes a pill with equally long sides. The outline changes colour and thickness at once, and stays around the camera only if chosen. Moving and resizing it under "Position and look" changes the preview and the real pill together.
+- [ ] The empty island is a circle that hides the camera completely. With content it becomes a pill with equally long sides. The outline changes style, colour, speed and thickness at once, and shows only while the island is empty. Moving and resizing it under "Position and look" changes the preview and the real pill together.
 - [ ] Buttons right next to and right below the pill still work in other apps.
 - [ ] Rotating the phone keeps an active island on screen, in the right place and working. The same goes for rotating while the screen is off and for another display size. At another resolution it keeps its share of the screen. In landscape it only appears when it has something to show.
 - [ ] It disappears in fullscreen video, in games and on the lock screen. Each can be switched off under "Visibility". On the lock screen, a message then shows neither its text nor who sent it.
@@ -315,6 +316,7 @@ From version 1.3.0 on, only Android 15 to 18 are tested. Older versions back to 
 - [ ] A message peeks and leaves by itself. Holding it opens the card, which stays until you close it.
 - [ ] An incoming call opens as a card at once.
 - [ ] With music and a timer running, opening the clock app leaves only the music in the island. Leaving it brings the timer back. With music alone, opening the music app empties the island.
+- [ ] With "Stacked" under "Activities", music and a timer give one pill with a coloured edge below it, a third activity a second edge. Swiping sideways goes through them, also on the open card.
 - [ ] Grabbing the island in the middle of any movement works without a jump.
 - [ ] A slow drag follows the finger, resists at the limits and springs back. A flick continues at its own speed.
 - [ ] Calm, Expressive and Extra Bouncy feel different. "Remove animations" in Android's settings turns movement into fades.

@@ -84,12 +84,18 @@ internal fun ActivitiesScreen(settings: IsleSettings, update: Update, onBack: ()
             }
         }
         item {
-            Group {
-                toggle(
-                    title = stringResource(R.string.activities_split),
-                    checked = activities.split,
-                    onChange = { change(activities.copy(split = it)) },
-                    detail = stringResource(R.string.activities_split_detail),
+            Group(stringResource(R.string.several_title)) {
+                choice(
+                    stringResource(R.string.several_bubble), activities.split && !activities.stacked,
+                    { change(activities.copy(split = true, stacked = false)) }, stringResource(R.string.several_bubble_detail),
+                )
+                choice(
+                    stringResource(R.string.several_stack), activities.split && activities.stacked,
+                    { change(activities.copy(split = true, stacked = true)) }, stringResource(R.string.several_stack_detail),
+                )
+                choice(
+                    stringResource(R.string.several_one), !activities.split,
+                    { change(activities.copy(split = false)) }, stringResource(R.string.several_one_detail),
                 )
             }
         }
