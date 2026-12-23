@@ -9,11 +9,17 @@ Isle turns the camera cutout of an Android phone into a small live island. It sh
 
 ## Install
 
-You need Android 11 or later.
+Install Isle through ADB. Android 13 and later block the accessibility permission for apps that are opened as a file on the phone, and ADB avoids that. You need Android 11 or later and a computer with [ADB](https://developer.android.com/tools/releases/platform-tools).
 
-1. Download the APK from the [latest release](https://github.com/vsnxd/Isle/releases/latest) and open it on your phone.
-2. Open Isle and follow the introduction. It explains the two permissions it needs, accessibility and notification access.
-3. If a switch is greyed out, open App info, tap the three dots, choose "Allow restricted settings" and try again.
+1. On the phone, turn on [USB debugging](https://developer.android.com/studio/debug/dev-options) and connect it to the computer.
+2. Download the APK from the [latest release](https://github.com/vsnxd/Isle/releases/latest).
+3. In the folder with the download, run:
+
+   ```bash
+   adb install -r Isle-1.2.1.apk
+   ```
+
+4. Open Isle and follow the introduction. It explains the two permissions it needs, accessibility and notification access.
 
 ## Use
 
