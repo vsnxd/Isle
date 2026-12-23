@@ -8,12 +8,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import app.isle.IsleGraph
 import app.isle.R
+import app.isle.events.LiveUpdates
 import app.isle.onboarding.Access
 import app.isle.settings.IsleSettings
 
@@ -21,6 +24,8 @@ import app.isle.settings.IsleSettings
 internal fun HomeScreen(graph: IsleGraph, access: Access, settings: IsleSettings, update: Update, open: (NavKey) -> Unit) {
     val touring by graph.demo.touring.collectAsStateWithLifecycle()
     val stage = rememberPreviewStage(settings)
+    val context = LocalContext.current
+    val hasLiveUpdates = remember(context) { LiveUpdates.isSupported(context) }
 
     SettingsPage(title = stringResource(R.string.app_name), onBack = null) {
         item {
@@ -77,6 +82,9 @@ internal fun HomeScreen(graph: IsleGraph, access: Access, settings: IsleSettings
             Group(stringResource(R.string.home_group_content)) {
                 link(stringResource(R.string.activities_title), { open(ActivitiesPage) }, stringResource(R.string.activities_detail)) { RowIcon(R.drawable.ic_view_agenda) }
                 link(stringResource(R.string.popups_title), { open(PopupsPage) }, stringResource(R.string.popups_detail)) { RowIcon(R.drawable.ic_notifications) }
+                if (hasLiveUpdates) {
+                    link(stringResource(R.string.live_title), { open(LiveUpdatesPage) }, stringResource(R.string.live_detail)) { RowIcon(R.drawable.ic_timelapse) }
+                }
                 link(stringResource(R.string.apps_title), { open(AppsPage) }, stringResource(R.string.apps_detail)) { RowIcon(R.drawable.ic_apps) }
                 link(stringResource(R.string.visibility_title), { open(VisibilityPage) }, stringResource(R.string.visibility_detail)) { RowIcon(R.drawable.ic_visibility_off) }
             }

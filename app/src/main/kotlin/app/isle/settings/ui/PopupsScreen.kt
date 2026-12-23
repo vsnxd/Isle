@@ -1,23 +1,10 @@
 package app.isle.settings.ui
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -60,36 +47,13 @@ internal fun PopupsScreen(graph: IsleGraph, access: Access, settings: IsleSettin
             }
         }
         if (!access.notifications) item { Note(stringResource(R.string.popups_needs_access)) }
-        if (!allowed) item { CommandCard() }
-        item { Note(stringResource(R.string.popups_details)) }
-    }
-}
-
-@Composable
-private fun CommandCard() {
-    val context = LocalContext.current
-    val command = Popups.grantCommand(context.packageName)
-    Group {
-        panel {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    stringResource(R.string.popups_command_title), Modifier.semantics { heading() },
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    stringResource(R.string.popups_command_text),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                SelectionContainer { Text(command, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium) }
-                Button(
-                    onClick = {
-                        context.getSystemService(ClipboardManager::class.java)
-                            .setPrimaryClip(ClipData.newPlainText(command, command))
-                    },
-                ) { Text(stringResource(R.string.popups_copy)) }
-            }
+        if (!allowed) item {
+            CommandCard(
+                stringResource(R.string.popups_command_title), stringResource(R.string.popups_command_text),
+                Popups.grantCommand(LocalContext.current.packageName),
+            )
         }
+        item { Note(stringResource(R.string.popups_details)) }
     }
 }
 

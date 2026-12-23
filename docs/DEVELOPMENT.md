@@ -141,6 +141,12 @@ If they ever stay off, for example because Isle was uninstalled while the option
 adb shell settings put global heads_up_notifications_enabled 1
 ```
 
+### Live updates
+
+Since an update of Android 16, apps can show a chip beside the clock, which repeats what the island shows. There is one switch per app, the app operation `POST_PROMOTED_NOTIFICATIONS`. Changing it takes `MANAGE_APP_OPS_MODES`, which Android grants to no app like Isle, not even through ADB. So `LiveUpdates` lists the apps that ask for live updates, reads their switches, opens the right page of the system settings, and writes a command for all of them. The operation has to be set with `--uid`; for the package alone it has no effect.
+
+Without the switch, the notification keeps coming but no longer carries `FLAG_PROMOTED_ONGOING`. `NotificationParser` therefore also accepts what the app asked for.
+
 ### Settings
 
 Everything the user can change is one serialisable `IsleSettings` object in DataStore. The live preview draws the same `IslandScene` as the overlay.
@@ -230,6 +236,7 @@ Isle/
         │       │   ├── ClockReader.kt     finds the clock in custom timer layouts
         │       │   ├── MediaMonitor.kt    media sessions
         │       │   ├── Popups.kt          turns Android's own pop-ups off and on
+        │       │   ├── LiveUpdates.kt     which apps show a chip beside the clock
         │       │   ├── MediaButtons.kt    previous, pause and next in a media notification
         │       │   ├── SystemMonitor.kt   power, audio devices, ringer, torch
         │       │   ├── DeviceToggles.kt   torch and ringer switches
@@ -369,6 +376,7 @@ From version 1.3.0 on, only Android 15 to 18 are tested. Older versions back to 
 - [ ] After a forced stop, the home page says that Isle is off or stopped and leads to the fix.
 - [ ] 📱 The island is still there after a night with the phone's battery saver on.
 - [ ] With "Replace Android's pop-ups" on, messages and other notifications appear in the island only. In a fullscreen app and after switching Isle off, Android's pop-ups are back.
+- [ ] Under "Live updates", tapping an app opens its page in the system settings. After switching it off there, the app moves to the other group, its chip is gone with its next update, and the island still shows it.
 - [ ] App info lists no permissions, and `adb logcat` shows no message text.
 
 ## Platform limitations
@@ -383,7 +391,7 @@ From version 1.3.0 on, only Android 15 to 18 are tested. Older versions back to 
 
 **What Android keeps to itself**
 
-- Android's own pop-ups still appear unless Isle has been given a permission through ADB. Live Update chips always do, so some events show up twice.
+- Android's own pop-ups still appear unless Isle has been given a permission through ADB. The chips of live updates do too, unless they are switched off for each app in the system settings or through ADB. The chip of an ongoing call cannot be switched off.
 - While the touch strip is on, icons and chips in the status bar cannot be tapped.
 - The clock and the status icons cannot be moved. A wide island can cover them.
 - The notification shade follows the finger on Android 12 and later, and only after a quick swipe. Otherwise it opens by itself.

@@ -278,8 +278,7 @@ internal class NotificationParser(private val context: Context, private val cloc
         val max = extras.getInt(Notification.EXTRA_PROGRESS_MAX)
         val value = extras.getInt(Notification.EXTRA_PROGRESS)
         val isEndless = extras.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE)
-        val isLiveUpdate = notification.has(Notification.FLAG_PROMOTED_ONGOING)
-        if (!isLiveUpdate && !hasProgress(extras)) return null
+        if (!notification.isLiveUpdate && !hasProgress(extras)) return null
         // A finished download often keeps its full bar for a while.
         if (!notification.isLasting && (max <= 0 || value >= max)) return null
 
@@ -299,6 +298,15 @@ internal class NotificationParser(private val context: Context, private val cloc
             accent = accent(notification),
         )
     }
+
+    /**
+     * Android's own mark is missing once somebody has switched off live updates for the app, so that only the
+     * island shows them. What the app asked for still tells.
+     */
+    private val Notification.isLiveUpdate: Boolean
+        get() = has(Notification.FLAG_PROMOTED_ONGOING) ||
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA &&
+            extras.getBoolean(Notification.EXTRA_REQUEST_PROMOTED_ONGOING) && hasPromotableCharacteristics()
 
     private fun hasProgress(extras: Bundle): Boolean =
         extras.getInt(Notification.EXTRA_PROGRESS_MAX) > 0 || extras.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE)

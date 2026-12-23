@@ -39,6 +39,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object ActivitiesPage : NavKey
 @Serializable data object AppsPage : NavKey
 @Serializable data object PopupsPage : NavKey
+@Serializable data object LiveUpdatesPage : NavKey
 @Serializable data object VisibilityPage : NavKey
 @Serializable data object DemoPage : NavKey
 @Serializable data object AccessPage : NavKey
@@ -92,6 +93,7 @@ private fun Pages(graph: IsleGraph, access: Access, settings: IsleSettings) {
             entry<ActivitiesPage> { ActivitiesScreen(settings, update, ::back) }
             entry<AppsPage> { AppRulesScreen(settings, update, ::back) }
             entry<PopupsPage> { PopupsScreen(graph, access, settings, update, ::back) }
+            entry<LiveUpdatesPage> { LiveUpdatesScreen(access, ::back) }
             entry<VisibilityPage> { VisibilityScreen(settings, update, ::back) { open(AppsPage) } }
             entry<DemoPage> { DemoScreen(graph, settings, ::back) }
             entry<AccessPage> { AccessScreen(graph, access, settings, update, ::back) }

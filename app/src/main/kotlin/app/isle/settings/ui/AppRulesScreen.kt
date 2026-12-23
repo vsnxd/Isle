@@ -24,6 +24,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -133,11 +134,13 @@ private fun summary(rule: AppRule): String = listOfNotNull(
 ).joinToString(" · ")
 
 @Composable
-private fun AppIcon(packageName: String, cache: MutableMap<String, ImageBitmap>) {
+internal fun AppIcon(packageName: String, cache: MutableMap<String, ImageBitmap>) {
     val context = LocalContext.current
-    val icon by produceState(cache[packageName], packageName) {
-        if (value == null) {
-            value = withContext(Dispatchers.IO) { AppInfo.icon(context, packageName, ICON_PX) }?.asImageBitmap()
+    // Forgotten along with the app, or a row that moves up would keep the picture of the one before.
+    var icon by remember(packageName) { mutableStateOf(cache[packageName]) }
+    LaunchedEffect(packageName) {
+        if (icon == null) {
+            icon = withContext(Dispatchers.IO) { AppInfo.icon(context, packageName, ICON_PX) }?.asImageBitmap()
                 ?.also { cache[packageName] = it }
         }
     }

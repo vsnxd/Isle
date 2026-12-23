@@ -163,8 +163,23 @@
     <string name="popups_needs_access">Isle needs notification access for this. You can allow it under Access and battery.</string>
     <string name="popups_command_title">One command is needed</string>
     <string name="popups_command_text">Android lets no app switch off its pop-ups. You can permit it from a computer: connect the phone as you did to install Isle, and run this command once. This page notices by itself.</string>
-    <string name="popups_copy">Copy command</string>
+    <string name="command_copy">Copy command</string>
     <string name="popups_details">While the island is hidden, for example in fullscreen apps, in games and on the lock screen, Android’s pop-ups come back by themselves. Apps you have muted show no pop-up at all.\n\nSwitch this off before you uninstall Isle. Otherwise Android’s pop-ups can stay off.</string>
+
+    <string name="live_title">Live updates</string>
+    <string name="live_detail">Only in the island, without the chip beside the clock</string>
+    <string name="live_intro">Some apps show timers, deliveries and other things in progress as a chip beside the clock. Android calls this live updates. The island shows the same, so everything appears twice. Switch live updates off for an app, and only the island is left.</string>
+    <string name="live_needs_access">Isle needs notification access to show these apps in the island. Allow it under Access and battery before you switch anything off.</string>
+    <string name="live_none">None of your apps uses live updates yet.</string>
+    <string name="live_group_shown">Also beside the clock</string>
+    <string name="live_group_hidden">Not beside the clock</string>
+    <string name="live_on">On</string>
+    <string name="live_off">Off</string>
+    <string name="live_all_off">Switch all of them off</string>
+    <string name="live_all_off_text">Tap an app above to get to its switch. For all at once, connect the phone to a computer as you did to install Isle, and run this command. Chips that are showing disappear the next time their app updates them.</string>
+    <string name="live_all_on">Switch them on again</string>
+    <string name="live_all_on_text">This command brings live updates back for all apps that have them switched off.</string>
+    <string name="live_details">The chip of a phone call stays, because Android does not let anybody switch it off.\n\nThe switch belongs to Android and covers the lock screen as well. It stays as it is while the island is hidden and after you uninstall Isle, so switch live updates on again before that if you want them back.</string>
 
     <!-- Settings: apps -->
     <string name="apps_title">Apps</string>
