@@ -17,7 +17,7 @@ Install Isle through ADB. Android 13 and later block the accessibility permissio
 3. In the folder with the download, run:
 
    ```bash
-   adb install -r Isle-1.6.0.apk
+   adb install -r Isle-1.7.0.apk
    ```
 
 4. Open Isle and follow the introduction. It explains the two permissions it needs, accessibility and notification access.
@@ -27,7 +27,7 @@ Install Isle through ADB. Android 13 and later block the accessibility permissio
 | Gesture | Empty island | With something in it |
 |---|---|---|
 | Tap | Scroll to top | Scroll to top. Music: open the controls |
-| Hold | Quick actions | Open the card |
+| Hold | Quick actions | Open the card, or quick actions if you prefer |
 | Swipe down | Notifications | Open the card |
 | Swipe sideways | Bring back what you dismissed | Next activity, or what you dismissed |
 | Swipe up | | Close or dismiss |
@@ -55,6 +55,10 @@ Switch it off again before you uninstall Isle, or Android's pop-ups can stay off
 
 <details>
 <summary>What changed in each version</summary>
+
+**1.7.0**
+- Holding an activity can open quick actions instead of its card.
+- Screen readers announce what a long press really does.
 
 **1.6.0**
 - Several activities can be stacked. The edges of the ones below show that there is more to swipe to.

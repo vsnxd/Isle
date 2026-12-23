@@ -63,6 +63,24 @@ class GestureMapTest {
     }
 
     @Test
+    fun `holding an activity can open the quick actions, but never in place of something to answer`() {
+        val map = GestureMap().with(Gesture.LONG_PRESS, isActive = true, IslandAction.QUICK_ACTIONS)
+        assertFalse(GestureMap().holdsForQuickActions)
+        assertTrue(map.holdsForQuickActions)
+        val message = ActivityContent.Message(sender = "Noor", text = "Seven?")
+        fun call(phase: ActivityContent.Call.Phase) = ActivityContent.Call(caller = "Alex", phase = phase)
+        for (isCard in listOf(false, true)) {
+            fun hold(content: ActivityContent) = map.actionOn(Gesture.LONG_PRESS, content, isCard)
+            assertEquals(IslandAction.QUICK_ACTIONS, hold(media))
+            assertEquals(IslandAction.QUICK_ACTIONS, hold(timer))
+            assertEquals(IslandAction.QUICK_ACTIONS, hold(call(ActivityContent.Call.Phase.ONGOING)))
+            assertEquals(IslandAction.EXPAND, hold(call(ActivityContent.Call.Phase.RINGING)))
+            assertEquals(IslandAction.EXPAND, hold(message))
+        }
+        assertEquals(IslandAction.EXPAND, map.actionOn(Gesture.SWIPE_DOWN, timer, isCard = false), "the card stays within reach")
+    }
+
+    @Test
     fun `remapping one gesture leaves the others and the other state alone`() {
         val map = GestureMap().with(Gesture.TAP, isActive = false, IslandAction.FLASHLIGHT)
         assertEquals(IslandAction.FLASHLIGHT, map.actionFor(Gesture.TAP, isActive = false))

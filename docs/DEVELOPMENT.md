@@ -328,7 +328,7 @@ From version 1.3.0 on, only Android 15 to 18 are tested. Older versions back to 
 | Gesture | Idle | Active |
 |---|---|---|
 | Tap | Scrolls to top | Scrolls to top. Music: opens the controls. Other open cards and messages: opens the app |
-| Long press | Quick actions | Expands |
+| Long press | Quick actions | Expands, or quick actions if switched on. Messages and ringing calls always expand |
 | Swipe left or right | Brings back the activity dismissed last | Next activity. If there is only one, brings back a dismissed one |
 | Swipe up | Nothing | Collapses or dismisses |
 | Swipe down | Notifications | Expands |

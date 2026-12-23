@@ -37,6 +37,20 @@ internal fun GesturesScreen(settings: IsleSettings, update: Update, onBack: () -
     val map = settings.gestures
 
     SettingsPage(title = stringResource(R.string.gestures_title), onBack = onBack) {
+        item {
+            Group {
+                toggle(
+                    title = stringResource(R.string.gestures_hold),
+                    checked = map.holdsForQuickActions,
+                    onChange = { on ->
+                        val action = if (on) IslandAction.QUICK_ACTIONS else GestureMap.DefaultActive.getValue(Gesture.LONG_PRESS)
+                        update { it.copy(gestures = it.gestures.with(Gesture.LONG_PRESS, isActive = true, action)) }
+                    },
+                    detail = stringResource(R.string.gestures_hold_detail),
+                    icon = IslandAction.QUICK_ACTIONS.icon,
+                )
+            }
+        }
         for (isActive in listOf(false, true)) {
             item {
                 Group(stringResource(if (isActive) R.string.gestures_active else R.string.gestures_idle)) {
