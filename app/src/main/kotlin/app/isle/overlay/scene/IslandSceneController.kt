@@ -221,6 +221,15 @@ class IslandSceneController(
             )
         }
 
+    /** 0 while the island has its empty shape, 1 once it has grown out of it. Pressing and pulling do not count. */
+    val openness: Float
+        get() {
+            val layout = layout ?: return 0f
+            val body = size.value
+            val grown = maxOf(body.width - layout.idle.width, body.height - layout.idle.height)
+            return smoothstep(dp(1f), dp(14f), grown)
+        }
+
     /** Where the bubble is, also while the pill still hides it. */
     private val bubblePlace: Frame?
         get() {

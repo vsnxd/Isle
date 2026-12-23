@@ -54,7 +54,7 @@ class IslandScaleTest {
         val scale = IslandScale.of(1600, 2f, 1600, 2f)
         val pill = AnchorResolver.resolve(DisplayFacts(1600, 2560, 2f, statusBarHeight = 48, scale = scale)).idle
         assertTrue(pill.height <= 48f, "${pill.height}")
-        assertTrue(pill.width > 68f * 2f)
+        assertEquals(pill.height, pill.width)
     }
 
     @Test

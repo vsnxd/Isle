@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -117,6 +118,7 @@ private fun TimerRing(clock: LiveClock, finished: Boolean, accent: Color) {
     LaunchedEffect(clock) {
         while (clock.isRunning && total != null && remaining > 0f) {
             delay(clock.millisToNextTick(SystemClock.elapsedRealtime()))
+            withFrameNanos { }
             remaining = ringFraction(clock)
         }
     }

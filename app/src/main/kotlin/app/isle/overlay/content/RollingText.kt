@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
@@ -129,6 +130,8 @@ internal fun rememberSeconds(clock: LiveClock): Long {
     var seconds by remember(clock) { mutableLongStateOf(clock.secondsAt(SystemClock.elapsedRealtime())) }
     LaunchedEffect(clock) {
         while (clock.isRunning) {
+            // Waits here while nobody can see it.
+            withFrameNanos { }
             val now = SystemClock.elapsedRealtime()
             seconds = clock.secondsAt(now)
             if (clock.countsDown && clock.valueAt(now) == 0L) break

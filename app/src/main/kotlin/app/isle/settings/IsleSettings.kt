@@ -4,6 +4,7 @@ import app.isle.core.ActivityTier
 import app.isle.design.MotionPreset
 import app.isle.gestures.GestureMap
 import app.isle.overlay.content.AccentMode
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /** Everything the person can change. Stored as one JSON file on the device. */
@@ -35,8 +36,8 @@ data class IsleSettings(
 data class Placement(
     val x: Float = 0f,
     val y: Float = 0f,
-    val width: Float = 0f,
-    val height: Float = 0f,
+    /** On top of the diameter of the empty island. Kept under the name it had when it was only the height. */
+    @SerialName("height") val size: Float = 0f,
 )
 
 @Serializable
@@ -44,7 +45,25 @@ data class Look(
     val accent: AccentMode = AccentMode.FROM_CONTENT,
     /** Hairline around an active island, so its edge shows on dark wallpapers. */
     val keyline: Boolean = true,
+    val outline: Outline = Outline(),
 )
+
+/** A ring around the camera. */
+@Serializable
+data class Outline(
+    val enabled: Boolean = false,
+    /** ARGB. Null follows the wallpaper. */
+    val color: Int? = null,
+    /** In dp. */
+    val thickness: Float = 2f,
+    /** Stays around the camera while the island shows something. */
+    val always: Boolean = false,
+) {
+    companion object {
+        const val MIN = 1f
+        const val MAX = 6f
+    }
+}
 
 @Serializable
 data class Motion(

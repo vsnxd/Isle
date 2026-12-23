@@ -32,7 +32,7 @@ data class Camera(
 /** Everything the scene needs to know about the display it is drawn on. */
 @Immutable
 data class IslandAnchor(
-    /** Centre of the idle pill in screen pixels. Zero for every [Frame] x coordinate. */
+    /** Centre of the empty island in screen pixels. Zero for every [Frame] x coordinate. */
     val centerX: Float,
     val idle: Frame,
     val camera: Camera,
@@ -41,6 +41,8 @@ data class IslandAnchor(
     val statusBarHeight: Float,
     /** False where an empty pill would only be clutter, for example beside the camera in landscape. */
     val showIdle: Boolean = true,
+    /** Thickness of the outline around the camera, which lies on the inner edge of [idle]. 0 without one. */
+    val ring: Float = 0f,
 ) {
     /** Screen edges in [Frame] coordinates. */
     val screenLeft: Float get() = -centerX

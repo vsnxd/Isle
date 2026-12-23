@@ -74,6 +74,7 @@ import app.isle.overlay.DisplayFacts
 import app.isle.overlay.configurationFor
 import app.isle.overlay.content.IslandEnvironment
 import app.isle.overlay.content.LocalIslandEnvironment
+import app.isle.overlay.content.shown
 import app.isle.overlay.IslandScale
 import app.isle.overlay.readDisplayFacts
 import app.isle.overlay.scene.IslandAnchor
@@ -82,6 +83,7 @@ import app.isle.overlay.scene.IslandScene
 import app.isle.overlay.scene.IslandSceneController
 import app.isle.overlay.scene.SceneHost
 import app.isle.settings.IsleSettings
+import app.isle.settings.Outline
 import app.isle.settings.Placement
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -169,8 +171,8 @@ fun IslandPreview(
 ) {
     val facts = rememberDisplayFacts()
     val density = LocalDensity.current
-    val picture = remember(facts, settings.placements) {
-        Picture.of(facts, settings.placements[facts.signature] ?: Placement())
+    val picture = remember(facts, settings.placements, settings.look.outline) {
+        Picture.of(facts, settings.placements[facts.signature] ?: Placement(), settings.look.outline)
     }
     val shape = RoundedCornerShape(topStart = 44.dp, topEnd = 44.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
     val scheme = MaterialTheme.colorScheme
@@ -216,9 +218,9 @@ fun IslandPreview(
 /** The part of the display that is shown. On tablets and in landscape, a phone-sized piece around the island. */
 private class Picture(val anchor: IslandAnchor, val hole: Rect?) {
     companion object {
-        fun of(facts: DisplayFacts, placement: Placement): Picture {
+        fun of(facts: DisplayFacts, placement: Placement, outline: Outline): Picture {
             // Resolved for the whole display first, so the island behaves as it does in reality.
-            val anchor = AnchorResolver.resolve(facts, placement).copy(showIdle = true)
+            val anchor = AnchorResolver.resolve(facts, placement, outline).copy(showIdle = true)
             if (facts.width <= PREVIEW_MAX_DP * facts.density) return Picture(anchor, facts.topCutout)
             val width = PREVIEW_WIDTH_DP * facts.density
             val left = (anchor.centerX - width / 2f).coerceIn(0f, facts.width - width)
@@ -254,6 +256,8 @@ private fun PreviewIsland(stage: PreviewStage, settings: IsleSettings, anchor: I
                 accentMode = settings.look.accent,
                 dynamicAccent = accent,
                 keyline = settings.look.keyline,
+                outline = settings.look.outline.shown(accent),
+                keepsOutline = settings.look.outline.always,
                 reducedMotion = settings.motion.reduce,
                 minTouch = (scale.minTouch / scale.unit).dp,
                 perform = stage.hub::perform,

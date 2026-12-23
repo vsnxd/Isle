@@ -106,17 +106,18 @@ data class IslandModel(
     val peekHeld: Boolean = false,
 ) {
     /**
-     * Ongoing activities the user has not dismissed, in priority order. Those of the app in front come
-     * last, so that the island shows something else as long as there is anything. Ringing still wins.
+     * Ongoing activities the user has not dismissed, in priority order. Those of the app in front are left
+     * out, because that app shows them itself. Only ringing gets through.
      */
     val visible: List<LiveActivity>
-        get() = queue.items.filterNot { it.id in dismissed }.sortedBy { it.isInFront }
+        get() = queue.items.filterNot { it.id in dismissed || it.isInFront }
 
-    val LiveActivity.isInFront: Boolean
+    private val LiveActivity.isInFront: Boolean
         get() = !urgent && packageName != null && packageName == foreground
 
     /** What [IslandEvent.BringBack] would show. Null when nothing that was dismissed is still going on. */
-    val dismissedLast: LiveActivity? get() = dismissed.lastOrNull { it in queue }?.let { queue[it] }
+    val dismissedLast: LiveActivity?
+        get() = dismissed.reversed().firstNotNullOfOrNull { id -> queue[id]?.takeUnless { it.isInFront } }
 
     /** Where the island goes when nothing is expanded or peeking. */
     fun restingState(): IslandState {

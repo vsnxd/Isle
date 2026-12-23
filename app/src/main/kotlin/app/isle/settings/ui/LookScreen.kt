@@ -60,17 +60,18 @@ internal fun LookScreen(settings: IsleSettings, update: Update, onBack: () -> Un
         item {
             Group(stringResource(R.string.look_size)) {
                 slider(
-                    stringResource(R.string.look_width), placement.width, -24f..80f, 1f, { offset(it) },
-                    { place(placement.copy(width = it)) },
-                )
-                slider(
-                    stringResource(R.string.look_height), placement.height, -12f..20f, 1f, { offset(it) },
-                    { place(placement.copy(height = it)) },
+                    stringResource(R.string.look_diameter), placement.size, -8f..24f, 1f, { offset(it) },
+                    { place(placement.copy(size = it)) },
                 )
             }
         }
         if (placement != Placement()) {
             item { OutlinedButton(onClick = { place(Placement()) }) { Text(stringResource(R.string.look_reset)) } }
+        }
+        item {
+            Group(stringResource(R.string.outline_title)) {
+                OutlineRows(settings.look.outline) { next -> update { it.copy(look = it.look.copy(outline = next)) } }
+            }
         }
         item {
             Group(stringResource(R.string.look_colour)) {

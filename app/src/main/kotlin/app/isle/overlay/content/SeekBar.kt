@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -100,6 +101,8 @@ fun SeekBar(
         val step = if (widthPx > 0) (playhead.durationMs / (widthPx * 2L)).coerceIn(60L, 500L) else 500L
         var spokenAt = 0L
         while (true) {
+            // Waits here while nobody can see it.
+            withFrameNanos { }
             val now = SystemClock.elapsedRealtime()
             fraction = playhead.fractionAt(now)
             if (now - spokenAt >= SPOKEN_STEP_MS) {

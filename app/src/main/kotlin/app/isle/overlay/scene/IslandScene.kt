@@ -10,12 +10,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.FrameRateCategory
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
@@ -87,7 +89,10 @@ fun IslandScene(controller: IslandSceneController, modifier: Modifier = Modifier
                     drawPath(outline, Color.Black, alpha = 1f - blend)
                     clipPath(outline) { drawPath(silhouette, Color.Black) }
                 }
-                clipPath(silhouette) { this@drawWithContent.drawContent() }
+                clipPath(silhouette) {
+                    this@drawWithContent.drawContent()
+                    environment.outline?.let { drawOutline(it, environment.keepsOutline, controller, silhouette, originX) }
+                }
             },
     ) {
         for (slot in controller.slots) {
@@ -109,6 +114,30 @@ fun IslandScene(controller: IslandSceneController, modifier: Modifier = Modifier
             key(hero.id) { HeroLayer(hero, controller) }
         }
     }
+}
+
+/**
+ * The outline around the camera.
+ *
+ * On the empty island it is the edge itself, so it moves along when that is pressed or pulled. As the
+ * island opens, that edge fades and, if wanted, a ring stays behind around the camera. Both lie in the
+ * same place at first, so one turns into the other unnoticed.
+ */
+private fun DrawScope.drawOutline(
+    color: Color,
+    stays: Boolean,
+    controller: IslandSceneController,
+    silhouette: Path,
+    originX: Float,
+) {
+    val anchor = controller.layout?.anchor ?: return
+    if (anchor.ring <= 0f) return
+    val openness = controller.openness
+    // Clipped to the silhouette, so only the inner half of the line remains.
+    if (openness < 1f) drawPath(silhouette, color, alpha = 1f - openness, style = Stroke(2f * anchor.ring))
+    if (!stays || openness <= 0f || anchor.camera.side == CameraSide.NONE) return
+    val rest = anchor.idle.toRect().translate(originX, 0f).deflate(anchor.ring / 2f)
+    drawRoundRect(color, rest.topLeft, rest.size, CornerRadius(rest.height / 2f), Stroke(anchor.ring), alpha = openness)
 }
 
 /** Free space a card has to respect at its top edge, in pixels. */

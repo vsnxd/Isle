@@ -63,7 +63,7 @@ Buttons go the other way. A card calls `ActivityHub.perform`, which hands an `Ac
 
 | State | On screen |
 |---|---|
-| `Idle` | Small black pill around the camera |
+| `Idle` | Small black circle around the camera, with an optional outline. Oblong around wide cutouts |
 | `Compact` | Icon on the left, live info on the right. Both sides of a centred camera are equally long |
 | `Split` | The same pill plus a bubble for a second activity |
 | `Expanded` | Card with controls, or the quick actions |
@@ -72,7 +72,7 @@ Buttons go the other way. A card calls `ActivityHub.perform`, which hands an `Ac
 
 `IslandMachine.reduce(model, event)` returns the next model and a list of effects (a haptic cue, starting or stopping the peek timer). It has no side effects of its own. `IslandStore` runs it on the main thread and carries out the effects. The full transition table is at the top of `IslandMachine.kt`.
 
-`ActivityQueue` holds ongoing activities. Ringing calls and finished timers come first, then the order **calls > timers > navigation > media > notifications > system alerts**, then the newest. The order can be changed in the settings. Activities of the app in front move to the end, because that app shows them itself. Brief alerts do not enter the queue: they peek at once, or wait (three at most) while a card is open or something at least as important is peeking.
+`ActivityQueue` holds ongoing activities. Ringing calls and finished timers come first, then the order **calls > timers > navigation > media > notifications > system alerts**, then the newest. The order can be changed in the settings. Activities of the app in front are left out, because that app shows them itself. Brief alerts do not enter the queue: they peek at once, or wait (three at most) while a card is open or something at least as important is peeking.
 
 ### Overlay window
 
@@ -297,13 +297,13 @@ From version 1.3.0 on, only Android 15 to 18 are tested. Older versions back to 
 **Setting up**
 
 - [ ] On a fresh install, the accessibility disclosure comes first. Without "I agree" there is no way to the system page.
-- [ ] After switching Isle on, the app comes back by itself, the status says "On" and the pill sits around the camera.
+- [ ] After switching Isle on, the app comes back by itself, the status says "On" and the circle sits around the camera.
 - [ ] The same goes for notification access.
 - [ ] With both skipped, the settings still open and the home page says what is missing.
 
 **Overlay**
 
-- [ ] The pill hides the camera completely, and with content in it both sides are equally long. Moving and resizing it under "Position and look" changes the preview and the real pill together.
+- [ ] The empty island is a circle that hides the camera completely. With content it becomes a pill with equally long sides. The outline changes colour and thickness at once, and stays around the camera only if chosen. Moving and resizing it under "Position and look" changes the preview and the real pill together.
 - [ ] Buttons right next to and right below the pill still work in other apps.
 - [ ] Rotating the phone keeps an active island on screen, in the right place and working. The same goes for rotating while the screen is off and for another display size. At another resolution it keeps its share of the screen. In landscape it only appears when it has something to show.
 - [ ] It disappears in fullscreen video, in games and on the lock screen. Each can be switched off under "Visibility". On the lock screen, a message then shows neither its text nor who sent it.
@@ -314,7 +314,7 @@ From version 1.3.0 on, only Android 15 to 18 are tested. Older versions back to 
 - [ ] Media gives a pill with artwork and waveform. Adding the timer splits off a bubble.
 - [ ] A message peeks and leaves by itself. Holding it opens the card, which stays until you close it.
 - [ ] An incoming call opens as a card at once.
-- [ ] With music and a timer running, opening the clock app makes the island switch to the music. Leaving it brings the timer back.
+- [ ] With music and a timer running, opening the clock app leaves only the music in the island. Leaving it brings the timer back. With music alone, opening the music app empties the island.
 - [ ] Grabbing the island in the middle of any movement works without a jump.
 - [ ] A slow drag follows the finger, resists at the limits and springs back. A flick continues at its own speed.
 - [ ] Calm, Expressive and Extra Bouncy feel different. "Remove animations" in Android's settings turns movement into fades.

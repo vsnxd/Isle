@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -45,7 +46,8 @@ fun Waveform(
     LaunchedEffect(playing, reduced) {
         while (playing && !reduced) {
             delay(FRAME_MS)
-            time += FRAME_MS / 1000f
+            // There are no frames while nobody can see this, so then the loop stands still.
+            withFrameNanos { time += FRAME_MS / 1000f }
         }
     }
 

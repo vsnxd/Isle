@@ -255,14 +255,12 @@ private class Reduction(private var model: IslandModel) {
         }
     }
 
-    /** The open app shows its own activity, so the island moves on to another. An open card stays. */
+    /** The open app shows its own activity, so the island moves on or empties. An open card stays. */
     private fun bringToFront(packageName: String?) {
         if (packageName == model.foreground) return
         model = model.copy(foreground = packageName)
-        // Swiping to it while the app is open still works, because that comes later.
-        val focused = model.focusId?.let { model.queue[it] }
-        if (focused != null && with(model) { focused.isInFront }) model = model.copy(focusId = null)
-        if (model.state is IslandState.Compact || model.state is IslandState.Split) rest()
+        val state = model.state
+        if (state is IslandState.Idle || state is IslandState.Compact || state is IslandState.Split) rest()
     }
 
     private fun configure(event: IslandEvent.Configured) {

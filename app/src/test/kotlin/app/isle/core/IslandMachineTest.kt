@@ -369,31 +369,38 @@ class IslandMachineTest {
     }
 
     @Test
-    fun `opening the app of an activity makes the island switch to another`() {
+    fun `an activity leaves the island while its app is open`() {
         val clock = timerActivity.copy(packageName = "clock")
         val player = music.copy(packageName = "player")
         send(Posted(clock), Posted(player))
         assertEquals(IslandState.Split(clock, player), state)
         send(Foreground("clock"))
-        assertEquals(IslandState.Split(player, clock), state)
+        assertEquals(IslandState.Compact(player), state)
         send(Foreground("home"))
         assertEquals(IslandState.Split(clock, player), state)
     }
 
     @Test
-    fun `the only activity stays while its app is open`() {
-        val clock = timerActivity.copy(packageName = "clock")
-        send(Posted(clock), Foreground("clock"))
-        assertEquals(IslandState.Compact(clock), state)
+    fun `with nothing else going on the island is empty meanwhile`() {
+        val player = music.copy(packageName = "player")
+        send(Posted(player), Foreground("player"))
+        assertEquals(IslandState.Idle, state)
+        send(Posted(player))
+        assertEquals(IslandState.Idle, state, "the next track changes nothing")
+        send(Dismiss(), BringBack)
+        assertEquals(IslandState.Idle, state)
+        assertEquals(listOf(Cue.LIMIT), cues)
+        send(Foreground("home"))
+        assertEquals(IslandState.Compact(player), state)
     }
 
     @Test
-    fun `an open app takes back an earlier swipe, but not a later one`() {
+    fun `what the person swiped to is back when they leave its app`() {
         val clock = timerActivity.copy(packageName = "clock")
         val player = music.copy(packageName = "player")
         send(Posted(clock), Posted(player), Switch(1), Foreground("player"))
-        assertEquals(IslandState.Split(clock, player), state)
-        send(Switch(1))
+        assertEquals(IslandState.Compact(clock), state)
+        send(Foreground("home"))
         assertEquals(IslandState.Split(player, clock), state)
     }
 
@@ -408,7 +415,7 @@ class IslandMachineTest {
         send(Foreground("player"))
         assertEquals(IslandState.Expanded(Card.Activity(player)), state)
         send(Collapse)
-        assertEquals(IslandState.Split(timerActivity, player), state)
+        assertEquals(IslandState.Compact(timerActivity), state)
     }
 
     @Test

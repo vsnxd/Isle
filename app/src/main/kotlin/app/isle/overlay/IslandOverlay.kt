@@ -42,6 +42,7 @@ import app.isle.gestures.IslandTouchLayout
 import app.isle.gestures.ShadeHandover
 import app.isle.overlay.content.IslandEnvironment
 import app.isle.overlay.content.LocalIslandEnvironment
+import app.isle.overlay.content.shown
 import app.isle.overlay.scene.IslandLayout
 import app.isle.overlay.scene.IslandScene
 import app.isle.overlay.scene.IslandSceneController
@@ -271,7 +272,7 @@ internal class IslandOverlay(
         if (next == facts && !force) return
         facts = next
         watcher.onDisplay(next)
-        val anchor = AnchorResolver.resolve(next, settings.placements[next.signature] ?: Placement())
+        val anchor = AnchorResolver.resolve(next, settings.placements[next.signature] ?: Placement(), settings.look.outline)
         window.moveTo(anchor)
         val layout = IslandLayout(anchor, Density(scale.unit), scale.minTouch)
         scene.placeOn(layout)
@@ -368,6 +369,8 @@ internal class IslandOverlay(
                     accentMode = settings.look.accent,
                     dynamicAccent = dynamicAccent,
                     keyline = settings.look.keyline,
+                    outline = settings.look.outline.shown(dynamicAccent),
+                    keepsOutline = settings.look.outline.always,
                     reducedMotion = reduced,
                     minTouch = (scale.minTouch / scale.unit).dp,
                     hideMessages = screen.isLocked,

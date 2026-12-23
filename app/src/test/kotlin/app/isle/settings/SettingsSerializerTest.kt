@@ -26,8 +26,8 @@ class SettingsSerializerTest {
             enabled = false,
             onboarded = true,
             accessibilityConsent = true,
-            placements = mapOf("1080x2400@420" to Placement(x = 2.5f, y = -1f, width = 4f, height = 3f)),
-            look = Look(AccentMode.WHITE, keyline = false),
+            placements = mapOf("1080x2400@420" to Placement(x = 2.5f, y = -1f, size = 3f)),
+            look = Look(AccentMode.WHITE, keyline = false, Outline(enabled = true, color = -0x5a52, thickness = 3.5f, always = true)),
             motion = Motion(MotionPreset.EXTRA_BOUNCY, reduce = true, haptics = false),
             scroll = Scroll(enabled = false, stripHeight = 40),
             activities = Activities(ActivityTier.entries.reversed(), split = false, sources = setOf(Source.CALLS), alerts = emptySet(), replacePopups = true),
@@ -41,6 +41,8 @@ class SettingsSerializerTest {
     @Test
     fun `settings from other versions still load`() = runTest {
         assertEquals(IsleSettings(), read("{}"))
+        val old = read("""{"placements":{"a":{"x":1.0,"width":4.0,"height":3.0}}}""")
+        assertEquals(Placement(x = 1f, size = 3f), old.placements["a"], "from when the empty island was a pill")
         assertEquals(IsleSettings(onboarded = true), read("""{"onboarded":true,"somethingNew":[1,2,3]}"""))
         assertEquals(MotionPreset.EXPRESSIVE, read("""{"motion":{"preset":"WOBBLY"}}""").motion.preset)
     }
