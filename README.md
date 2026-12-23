@@ -4,8 +4,8 @@ Isle turns the camera cutout of an Android phone into a small live island. It sh
 
 | | | |
 |---|---|---|
-| ![A timer in the pill, with music in a bubble beside it](docs/screenshots/pill.jpg) | ![Music with artwork, seek bar and controls](docs/screenshots/music.jpg) | ![An incoming call with decline and answer](docs/screenshots/call.jpg) |
-| ![Navigation with the next turn](docs/screenshots/navigation.jpg) | ![A message with a reply field](docs/screenshots/message.jpg) | ![Quick actions such as flashlight and screenshot](docs/screenshots/quick-actions.jpg) |
+| ![A timer in the pill, with music in a bubble beside it](docs/screenshots/pill-1.3.0.jpg) | ![Music with artwork, seek bar and controls](docs/screenshots/music-1.3.0.jpg) | ![An incoming call with decline and answer](docs/screenshots/call-1.3.0.jpg) |
+| ![Navigation with the next turn](docs/screenshots/navigation-1.3.0.jpg) | ![A message with a reply field](docs/screenshots/message-1.3.0.jpg) | ![Quick actions such as flashlight and screenshot](docs/screenshots/quick-actions-1.3.0.jpg) |
 
 ## Install
 
