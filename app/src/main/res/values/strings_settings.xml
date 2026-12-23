@@ -1,0 +1,252 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings, introduction and disclosures. Texts of the island itself are in strings.xml. -->
+<resources>
+    <!-- Settings: shared -->
+    <string name="back">Back</string>
+    <string name="less">%1$s: less</string>
+    <string name="more">%1$s: more</string>
+    <string name="next">Next</string>
+    <string name="later">Not now</string>
+    <string name="open_settings">Open settings</string>
+    <string name="status_on">On</string>
+    <string name="status_off">Off</string>
+    <string name="status_starting">Starting…</string>
+    <string name="status_stopped">Stopped</string>
+    <string name="status_restricted">Restricted</string>
+    <string name="preview_description">Live preview of the island on this display. Tap to open or close it.</string>
+    <string name="scene_empty">Empty</string>
+    <string name="scene_music">Music</string>
+    <string name="scene_two">Two</string>
+    <string name="scene_card">Card</string>
+    <string name="scene_alert">Alert</string>
+
+    <!-- Settings: home -->
+    <string name="home_switch">Show the island</string>
+    <string name="home_demo">Play the demo</string>
+    <string name="home_demo_detail">Every activity once, in the real island</string>
+    <string name="home_off_title">Isle is not switched on</string>
+    <string name="home_off_text">It needs accessibility access to draw around the camera.</string>
+    <string name="home_stuck_title">Isle has been stopped</string>
+    <string name="home_stuck_text">It is switched on, but Android is not running it. Switching it off and on again in the accessibility settings helps.</string>
+    <string name="home_partial_title">The island can show more</string>
+    <string name="home_partial_text">Calls, timers, music and messages need notification access. Without it you get scroll to top, quick actions and system alerts.</string>
+    <string name="home_finish_setup">Set up</string>
+    <string name="home_group_island">The island</string>
+    <string name="home_group_content">What it shows</string>
+    <string name="home_group_more">More</string>
+
+    <!-- Settings: position and look -->
+    <string name="look_title">Position and look</string>
+    <string name="look_detail">Place, size and colours</string>
+    <string name="look_camera_found">Isle found the camera by itself. Change this only if the pill does not sit right.</string>
+    <string name="look_camera_missing">This display has no camera at the top, so the pill sits in the middle of the status bar.</string>
+    <string name="look_position">Position</string>
+    <string name="look_x">Left or right</string>
+    <string name="look_y">Up or down</string>
+    <string name="look_size">Size</string>
+    <string name="look_width">Width</string>
+    <string name="look_height">Height</string>
+    <string name="look_reset">Reset position and size</string>
+    <string name="look_colour">Accent colour</string>
+    <string name="accent_content">From the content</string>
+    <string name="accent_content_detail">Album art, app icons and pictures</string>
+    <string name="accent_dynamic">From the wallpaper</string>
+    <string name="accent_dynamic_detail">The same colour as the rest of your phone</string>
+    <string name="accent_white">White</string>
+    <string name="accent_white_detail">Calls stay green and warnings red</string>
+    <string name="look_keyline">Fine outline</string>
+    <string name="look_keyline_detail">Shows the edge of a busy island on dark backgrounds</string>
+
+    <!-- Settings: motion -->
+    <string name="motion_title">Motion and haptics</string>
+    <string name="motion_detail">Calm, Expressive or Extra Bouncy</string>
+    <string name="motion_character">Character</string>
+    <string name="preset_calm">Calm</string>
+    <string name="preset_calm_detail">Settles without overshooting</string>
+    <string name="preset_expressive">Expressive</string>
+    <string name="preset_expressive_detail">Lively, with a slight overshoot</string>
+    <string name="preset_bouncy">Extra Bouncy</string>
+    <string name="preset_bouncy_detail">Plenty of spring</string>
+    <string name="motion_reduce">Reduce motion</string>
+    <string name="motion_reduce_detail">Short fades instead of springs. Always on while Android’s “Remove animations” is on.</string>
+    <string name="motion_haptics">Haptics</string>
+    <string name="motion_haptics_detail">A different tap for opening, closing, dismissing and limits</string>
+
+    <!-- Settings: gestures -->
+    <string name="gestures_title">Gestures</string>
+    <string name="gestures_detail">What taps, swipes and long presses do</string>
+    <string name="gestures_idle">When the island is empty</string>
+    <string name="gestures_active">When it shows something</string>
+    <string name="gestures_note">If double tap has an action, a single tap waits a moment to see whether a second one follows. Set double tap to None for instant single taps.\n\n“Scroll to top” as the tap has two exceptions: with music, it opens the controls, and there the artwork leads to the app. On other open cards and on messages, it opens the app.</string>
+    <string name="gestures_reset">Reset gestures</string>
+    <string name="gesture_tap">Tap</string>
+    <string name="gesture_double_tap">Double tap</string>
+    <string name="gesture_long_press">Long press</string>
+    <string name="gesture_left">Swipe left</string>
+    <string name="gesture_right">Swipe right</string>
+    <string name="gesture_up">Swipe up</string>
+    <string name="gesture_down">Swipe down</string>
+
+    <!-- Settings: scroll to top -->
+    <string name="scroll_title">Scroll to top</string>
+    <string name="scroll_detail">Tap the status bar to go back to the top</string>
+    <string name="scroll_intro">Tap the status bar beside the island and the app in front scrolls to the top. It also works while the island is showing something.</string>
+    <string name="scroll_switch">Tap to scroll to top</string>
+    <string name="scroll_switch_detail">Swiping down there still opens notifications, or quick settings from the right side</string>
+    <string name="scroll_strip">Touch area</string>
+    <string name="scroll_auto">Same height as the status bar</string>
+    <string name="scroll_auto_detail">%1$d dp on this display</string>
+    <string name="scroll_height">Height</string>
+    <string name="scroll_excluded">Excluded apps</string>
+    <string name="scroll_excluded_none">None</string>
+    <string name="scroll_details">The touch area is off on the home screen and in fullscreen apps. While it is on, icons in the status bar cannot be tapped.</string>
+
+    <!-- Settings: activities -->
+    <string name="activities_title">Activities</string>
+    <string name="activities_detail">What may appear, and what comes first</string>
+    <string name="activities_show">Show</string>
+    <string name="source_calls">Calls</string>
+    <string name="source_calls_detail">Caller, duration, answer and hang up</string>
+    <string name="source_timers">Timers</string>
+    <string name="source_timers_detail">Timers and stopwatches</string>
+    <string name="source_navigation">Navigation</string>
+    <string name="source_navigation_detail">Next turn, distance and arrival</string>
+    <string name="source_media">Media</string>
+    <string name="source_media_detail">Music, podcasts and videos</string>
+    <string name="source_progress">Deliveries and progress</string>
+    <string name="source_progress_detail">Orders, rides, downloads</string>
+    <string name="source_messages">Messages</string>
+    <string name="source_messages_detail">A short preview, with reply</string>
+    <string name="source_system">System alerts</string>
+    <string name="source_system_detail">Charging, battery, headphones</string>
+    <string name="tier_notifications">Notifications</string>
+    <string name="activities_alerts">System alerts</string>
+    <string name="activities_split">Second activity</string>
+    <string name="activities_split_detail">Shows what comes next in a bubble beside the island</string>
+    <string name="activities_priority">Priority</string>
+    <string name="activities_priority_note">The island shows what is highest in this list, and the next one in the bubble. A ringing call or a finished timer always opens. Messages and alerts appear for a moment and then make way.\n\nWhile an app is open, its own activity moves to the end of the list.</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="place_in_list">%1$d of %2$d</string>
+
+    <!-- Settings: apps -->
+    <string name="apps_title">Apps</string>
+    <string name="apps_detail">Exceptions for single apps</string>
+    <string name="apps_search">Search apps</string>
+    <string name="apps_none">No app with that name</string>
+    <string name="rule_hide">Hide the island</string>
+    <string name="rule_hide_detail">No island while this app is in front</string>
+    <string name="rule_hide_short">Island hidden</string>
+    <string name="rule_mute">Mute</string>
+    <string name="rule_mute_detail">Nothing from this app appears in the island</string>
+    <string name="rule_mute_short">Muted</string>
+    <string name="rule_scroll">No scroll to top</string>
+    <string name="rule_scroll_detail">The status bar works as usual in this app</string>
+    <string name="rule_scroll_short">No scroll to top</string>
+
+    <!-- Settings: visibility -->
+    <string name="visibility_title">Visibility</string>
+    <string name="visibility_detail">Fullscreen, games and the lock screen</string>
+    <string name="visibility_group">Hide the island</string>
+    <string name="visibility_fullscreen">In fullscreen</string>
+    <string name="visibility_fullscreen_detail">Videos, photos and anything else without a status bar</string>
+    <string name="visibility_games">In games</string>
+    <string name="visibility_games_detail">Apps that are listed as games</string>
+    <string name="visibility_lock">On the lock screen</string>
+    <string name="visibility_lock_detail">When off, messages stay hidden there until you unlock</string>
+    <string name="visibility_landscape">In landscape</string>
+    <string name="visibility_landscape_detail">When off, the island appears at the top only while it has something to show</string>
+    <string name="visibility_apps">In certain apps</string>
+    <string name="visibility_apps_detail">Choose them one by one</string>
+
+    <!-- Settings: demo -->
+    <string name="demo_title">Demo</string>
+    <string name="demo_detail">Try every activity with made-up content</string>
+    <string name="demo_tour">All of it in one go</string>
+    <string name="demo_real">This plays in the real island at the top of your screen. All buttons work.</string>
+    <string name="demo_preview">The island is not running, so this plays in the preview above.</string>
+    <string name="demo_tour_start">Start</string>
+    <string name="demo_tour_stop">Stop</string>
+    <string name="demo_ongoing">Activities</string>
+    <string name="demo_alerts">Alerts</string>
+    <string name="demo_show">Show</string>
+    <string name="demo_scene_delivery">Delivery</string>
+    <string name="demo_scene_message">Message with reply</string>
+
+    <!-- Access and introduction -->
+    <string name="access_title">Access and battery</string>
+    <string name="access_detail">Permissions and background limits</string>
+    <string name="step_of">Step %1$d of %2$d</string>
+    <string name="welcome_title">Your camera, alive</string>
+    <string name="welcome_text">Isle turns the camera cutout into a small island. It shows calls, timers, directions, music and messages while they happen. Tap beside it to scroll any app back to the top.\n\nIsle needs your permission for two things. Each one is explained before Android asks.</string>
+    <string name="welcome_next">Get started</string>
+    <string name="a11y_title">Accessibility access</string>
+    <string name="a11y_disclosure">Isle uses Android’s AccessibilityService API. It is the only way for an app to draw above the status bar and be touched there. With it, Isle:</string>
+    <string name="a11y_draw">Draws the island and a transparent touch area at the top of the screen.</string>
+    <string name="a11y_windows">Sees which app and which windows are in front, to hide in fullscreen, in games and on the lock screen.</string>
+    <string name="a11y_scroll">Finds the scrollable area of the app in front when you tap the status bar, and scrolls it. It uses positions and sizes only, not text.</string>
+    <string name="a11y_actions">Opens notifications, quick settings and other system actions when you ask for them.</string>
+    <string name="a11y_promise">This access would technically let an app read your screen. Isle does not read, store or share what is on it. It has no internet permission, so nothing can leave your phone.</string>
+    <string name="a11y_agree">I agree</string>
+    <string name="a11y_show_details">What Isle does with it</string>
+    <string name="a11y_hide_details">Show less</string>
+    <string name="a11y_steps">In the next screen, choose Isle and switch it on. It may be under “Downloaded apps” or “Installed apps”. Android then shows its general warning for this kind of access.</string>
+    <string name="a11y_open">Open accessibility settings</string>
+    <string name="a11y_on">The island is running. You can switch it off at any time in the accessibility settings.</string>
+    <string name="a11y_starting">Switched on. The island appears in a moment.</string>
+    <string name="a11y_stuck">Isle is switched on, but Android is not running it. That can happen after a forced stop. In the next screen, choose Isle, switch it off and then on again.</string>
+    <string name="restricted_title">The switch is greyed out?</string>
+    <string name="restricted_text">Android 13 and later block this access for apps that were not installed from a store. Try the switch once, then open App info, tap the three dots at the top and choose “Allow restricted settings”.\n\nOn Android 17 and later, Advanced Protection does not allow apps like Isle to use accessibility at all.</string>
+    <string name="restricted_open">Open App info</string>
+    <string name="ntf_title">Notification access</string>
+    <string name="ntf_why">Calls, timers, directions, deliveries, messages and music all announce themselves through notifications. To show them, Isle has to see them. With this access, Isle:</string>
+    <string name="ntf_live">Reads notifications as they arrive and shows the useful part, such as the caller, the time left or the next turn.</string>
+    <string name="ntf_media">Shows what is playing and controls it.</string>
+    <string name="ntf_buttons">Uses a notification’s own buttons when you tap them in the island, such as Answer, Pause or Reply.</string>
+    <string name="ntf_promise">Notifications are read in memory only. Isle does not store, log or share them, and it has no internet permission.</string>
+    <string name="ntf_open">Open notification settings</string>
+    <string name="battery_title">Keep Isle running</string>
+    <string name="battery_why">Android starts Isle by itself after a restart. But some phones close apps in the background to save power. Then the island disappears, and Isle has to be switched on again in the accessibility settings.</string>
+    <string name="battery_hint">Names differ a little between versions. Isle needs very little power: it holds nothing awake and draws nothing while the island rests.</string>
+    <string name="battery_open">Open App info</string>
+    <string name="battery_samsung">On your Samsung: open Settings › Battery › Background usage limits › Never auto sleeping apps, and add Isle.</string>
+    <string name="battery_xiaomi">On your Xiaomi, Redmi or POCO: in App info, switch on Autostart and set Battery saver to No restrictions.</string>
+    <string name="battery_huawei">On your Huawei or Honor: open Settings › Battery › App launch, set Isle to manual and allow all three switches.</string>
+    <string name="battery_oppo">On your OPPO, OnePlus or realme: in App info, open Battery usage and allow background activity and auto launch.</string>
+    <string name="battery_vivo">On your vivo: open Settings › Battery › Background power consumption management and allow Isle. Also allow Autostart in App info under Permissions.</string>
+    <string name="battery_asus">On your ASUS: open Settings › Battery › PowerMaster › Auto-start manager and allow Isle.</string>
+    <string name="battery_other">In App info, open the battery page and choose Unrestricted if the island ever disappears by itself. Most phones do not need this.</string>
+    <string name="ready_title">The island is yours</string>
+    <string name="ready_text">Tap beside the camera to scroll to the top. Hold the island for quick actions. Everything can be changed in the settings.</string>
+    <string name="ready_later_title">Ready when you are</string>
+    <string name="ready_later_text">Isle is not switched on yet. You can look around and try the demo in the preview. To switch it on, open Access and battery.</string>
+    <string name="ready_tour">Show me</string>
+    <string name="ready_finish">Done</string>
+
+    <!-- Privacy -->
+    <string name="privacy_title">Privacy and licences</string>
+    <string name="privacy_detail">What stays on your phone: everything</string>
+    <string name="privacy_head">Nothing leaves your phone</string>
+    <string name="privacy_text">Isle has no internet permission, no account, no analytics and no ads. Android itself makes sure that it cannot connect to anything.</string>
+    <string name="privacy_screen">Your screen</string>
+    <string name="privacy_screen_text">Isle knows which app is in front and where its scrollable areas are. It does not read text or pictures on the screen.</string>
+    <string name="privacy_notifications">Your notifications</string>
+    <string name="privacy_notifications_text">They are held in memory while they are shown and forgotten afterwards. Codes that Android hides stay hidden.</string>
+    <string name="privacy_storage">What is stored</string>
+    <string name="privacy_storage_text">Only your settings, including the apps you made exceptions for. They stay on this phone and are not backed up.</string>
+    <string name="privacy_permissions">Permissions</string>
+    <string name="privacy_permissions_text">Vibration, for haptics. Accessibility and notification access can be taken back in the system settings at any time.</string>
+    <string name="licences">Licences</string>
+    <string name="licence_font">Google Sans Flex</string>
+    <string name="licence_font_detail">SIL Open Font License 1.1</string>
+    <string name="licence_libraries">Isle is built with Kotlin, AndroidX and Jetpack Compose, and uses Material Symbols. They are available under the Apache License 2.0.</string>
+
+    <plurals name="look_displays">
+        <item quantity="one">Position and size are kept for each display.</item>
+        <item quantity="other">Position and size are kept for each display. Isle remembers %1$d of them.</item>
+    </plurals>
+    <plurals name="scroll_excluded_some">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
+</resources>

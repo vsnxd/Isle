@@ -1,0 +1,456 @@
+package app.isle.core
+
+import app.isle.core.IslandEvent.Blocked
+import app.isle.core.IslandEvent.Collapse
+import app.isle.core.IslandEvent.Configured
+import app.isle.core.IslandEvent.Dismiss
+import app.isle.core.IslandEvent.Expand
+import app.isle.core.IslandEvent.Foreground
+import app.isle.core.IslandEvent.Held
+import app.isle.core.IslandEvent.OpenQuickActions
+import app.isle.core.IslandEvent.PeekElapsed
+import app.isle.core.IslandEvent.Posted
+import app.isle.core.IslandEvent.Removed
+import app.isle.core.IslandEvent.Switch
+import app.isle.core.IslandEvent.TouchedOutside
+import org.junit.Test
+import kotlin.random.Random
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class IslandMachineTest {
+
+    private var model = IslandModel()
+    private var effects = emptyList<IslandEffect>()
+
+    private fun send(vararg events: IslandEvent) {
+        for (event in events) {
+            val step = IslandMachine.reduce(model, event)
+            model = step.model
+            effects = step.effects
+        }
+    }
+
+    private val state get() = model.state
+    private val cues get() = effects.filterIsInstance<IslandEffect.Play>().map { it.cue }
+    private val timer get() = effects.filterIsInstance<IslandEffect.StartPeekTimer>().single()
+
+    private val call = activity("call", ActivityTier.CALL)
+    private val timerActivity = activity("timer", ActivityTier.TIMER)
+    private val music = activity("music", ActivityTier.MEDIA)
+    private val parcel = activity("parcel", ActivityTier.NOTIFICATION)
+
+    // region Resting states
+
+    @Test
+    fun `an ongoing activity makes the idle pill compact, and it goes back when that ends`() {
+        assertEquals(IslandState.Idle, state)
+        send(Posted(music))
+        assertEquals(IslandState.Compact(music), state)
+        send(Removed("music"))
+        assertEquals(IslandState.Idle, state)
+    }
+
+    @Test
+    fun `a second activity splits the island, with the more important one in the pill`() {
+        send(Posted(music), Posted(timerActivity))
+        assertEquals(IslandState.Split(main = timerActivity, bubble = music), state)
+        send(Removed("timer"))
+        assertEquals(IslandState.Compact(music), state)
+    }
+
+    @Test
+    fun `without split only the most important activity shows`() {
+        send(Configured(ActivityTier.DefaultOrder, allowSplit = false), Posted(music), Posted(timerActivity))
+        assertEquals(IslandState.Compact(timerActivity), state)
+    }
+
+    @Test
+    fun `an update replaces what is on screen without any haptic`() {
+        send(Posted(music))
+        val next = music.copy(content = ActivityContent.Progress("next", "track", 0.5f))
+        send(Posted(next))
+        assertEquals(IslandState.Compact(next), state)
+        assertEquals(emptyList(), effects)
+    }
+
+    @Test
+    fun `a new order moves another activity into the pill`() {
+        send(Posted(music), Posted(timerActivity))
+        send(Configured(listOf(ActivityTier.MEDIA, ActivityTier.TIMER), allowSplit = true))
+        assertEquals(IslandState.Split(main = music, bubble = timerActivity), state)
+    }
+
+    // endregion
+
+    // region Peek
+
+    @Test
+    fun `an alert peeks and collapses by itself`() {
+        send(Posted(music), Posted(alert("charging", durationMs = 2_500)))
+        assertEquals("charging", assertIs<IslandState.Peek>(state).alert.id)
+        assertEquals(2_500, timer.durationMs)
+        assertEquals(listOf(Cue.PEEK), cues)
+        send(PeekElapsed(timer.token))
+        assertEquals(IslandState.Compact(music), state)
+    }
+
+    @Test
+    fun `a timer that belongs to an earlier alert is ignored`() {
+        send(Posted(alert("first")))
+        val stale = timer.token
+        send(Dismiss(), Posted(alert("second")), PeekElapsed(stale))
+        assertEquals("second", assertIs<IslandState.Peek>(state).alert.id)
+    }
+
+    @Test
+    fun `a more important alert goes first, and the interrupted one comes back`() {
+        val message = alert("message", ActivityTier.NOTIFICATION)
+        val battery = alert("battery", ActivityTier.SYSTEM)
+        send(Posted(battery), Posted(message))
+        assertEquals(IslandState.Peek(message), state)
+        send(PeekElapsed(timer.token))
+        assertEquals(IslandState.Peek(battery), state)
+        send(PeekElapsed(timer.token))
+        assertEquals(IslandState.Idle, state)
+    }
+
+    @Test
+    fun `an alert of the same importance waits for its turn`() {
+        send(Posted(alert("a")), Posted(alert("b")))
+        assertEquals("a", assertIs<IslandState.Peek>(state).alert.id)
+        assertEquals(listOf("b"), model.waiting.map { it.id })
+    }
+
+    @Test
+    fun `the same alert again is updated in place and stays longer`() {
+        send(Posted(alert("ringer")))
+        val before = timer.token
+        send(Posted(alert("ringer")))
+        assertIs<IslandState.Peek>(state)
+        assertNotEquals(before, timer.token)
+        assertTrue(model.waiting.isEmpty())
+    }
+
+    @Test
+    fun `an alert that waits and comes again as more important shows only once`() {
+        send(Posted(alert("shown", ActivityTier.NOTIFICATION)), Posted(alert("again", ActivityTier.SYSTEM)))
+        send(Posted(alert("again", ActivityTier.CALL)))
+        assertEquals("again", assertIs<IslandState.Peek>(state).alert.id)
+        assertEquals(listOf("shown"), model.waiting.map { it.id })
+    }
+
+    @Test
+    fun `only the most important alerts are kept waiting`() {
+        send(Posted(alert("shown", ActivityTier.NOTIFICATION)))
+        send(Posted(alert("s1")), Posted(alert("s2")), Posted(alert("s3")), Posted(alert("s4")))
+        send(Posted(alert("message", ActivityTier.NOTIFICATION)))
+        assertEquals(IslandMachine.MAX_WAITING_ALERTS, model.waiting.size)
+        assertEquals("message", model.waiting.first().id)
+    }
+
+    @Test
+    fun `an alert under the finger does not disappear, and stays a moment after letting go`() {
+        send(Posted(alert("message")))
+        val token = timer.token
+        send(Held(true), PeekElapsed(token))
+        assertIs<IslandState.Peek>(state)
+        send(Held(false))
+        assertEquals(IslandMachine.RELEASE_GRACE_MS, timer.durationMs)
+        send(PeekElapsed(timer.token))
+        assertEquals(IslandState.Idle, state)
+    }
+
+    // endregion
+
+    // region Urgent
+
+    @Test
+    fun `a ringing call opens by itself, over an alert as well`() {
+        send(Posted(alert("charging")), Posted(ringing()))
+        assertEquals(IslandState.Expanded(Card.Activity(ringing())), state)
+        assertEquals("call", model.autoExpandedId)
+        assertEquals(listOf(Cue.EXPAND), cues)
+    }
+
+    @Test
+    fun `once answered, a card that opened by itself closes again`() {
+        send(Posted(ringing()), Posted(call))
+        assertEquals(IslandState.Compact(call), state)
+        assertEquals(listOf(Cue.COLLAPSE), cues)
+    }
+
+    @Test
+    fun `a card the person opened stays open when the call is answered`() {
+        send(Posted(ringing()), Collapse, Expand(), Posted(call))
+        assertEquals(IslandState.Expanded(Card.Activity(call)), state)
+    }
+
+    @Test
+    fun `ringing twice opens only once`() {
+        send(Posted(ringing()), Collapse, Posted(ringing()))
+        assertIs<IslandState.Compact>(state)
+    }
+
+    @Test
+    fun `a finished timer comes back even after it was dismissed`() {
+        send(Posted(timerActivity), Dismiss())
+        assertEquals(IslandState.Idle, state)
+        send(Posted(timerActivity.copy(urgent = true)))
+        assertIs<IslandState.Expanded>(state)
+    }
+
+    // endregion
+
+    // region Card
+
+    @Test
+    fun `expand opens the pill, or the bubble when asked for it`() {
+        send(Posted(timerActivity), Posted(music), Expand())
+        assertEquals(IslandState.Expanded(Card.Activity(timerActivity)), state)
+        send(Collapse, Expand("music"))
+        assertEquals(IslandState.Expanded(Card.Activity(music)), state)
+        send(Collapse)
+        assertEquals(IslandState.Split(main = music, bubble = timerActivity), state, "the bubble was swapped in")
+    }
+
+    @Test
+    fun `there is nothing to expand in the empty pill`() {
+        send(Expand())
+        assertEquals(IslandState.Idle, state)
+        assertEquals(listOf(Cue.LIMIT), cues)
+    }
+
+    @Test
+    fun `alerts wait while a card is open and follow when it closes`() {
+        send(Posted(music), Expand(), Posted(alert("battery")))
+        assertIs<IslandState.Expanded>(state)
+        send(Collapse)
+        assertEquals("battery", assertIs<IslandState.Peek>(state).alert.id)
+        send(PeekElapsed(timer.token))
+        assertEquals(IslandState.Compact(music), state)
+    }
+
+    @Test
+    fun `touching outside closes a card and nothing else`() {
+        send(Posted(music), TouchedOutside)
+        assertEquals(IslandState.Compact(music), state)
+        send(Expand(), TouchedOutside)
+        assertEquals(IslandState.Compact(music), state)
+        send(OpenQuickActions, TouchedOutside)
+        assertEquals(IslandState.Compact(music), state)
+    }
+
+    @Test
+    fun `a card closes when its activity ends`() {
+        send(Posted(music), Posted(parcel), Expand(), Removed("music"))
+        assertEquals(IslandState.Compact(parcel), state)
+    }
+
+    @Test
+    fun `a message card stays while the reply is on its way`() {
+        val sending = ActivityContent.Message("Noor", "Hi", canReply = true, delivery = ActivityContent.Message.Delivery.SENDING)
+        val message = alert("message", ActivityTier.NOTIFICATION).copy(content = sending)
+        send(Posted(message), Expand(), Removed("message"))
+        assertIs<IslandState.Expanded>(state)
+    }
+
+    @Test
+    fun `quick actions open from the empty pill`() {
+        send(OpenQuickActions)
+        assertEquals(IslandState.Expanded(Card.QuickActions), state)
+        send(Dismiss())
+        assertEquals(IslandState.Idle, state)
+    }
+
+    // endregion
+
+    // region Switching and dismissing
+
+    @Test
+    fun `swiping goes round through all activities in both directions`() {
+        send(Posted(timerActivity), Posted(music), Posted(parcel))
+        fun main() = state.mainActivity?.id
+        assertEquals("timer", main())
+        send(Switch(1)); assertEquals("music", main())
+        send(Switch(1)); assertEquals("parcel", main())
+        send(Switch(1)); assertEquals("timer", main())
+        send(Switch(-1)); assertEquals("parcel", main())
+        assertEquals(listOf(Cue.SWITCH), cues)
+    }
+
+    @Test
+    fun `swiping an open card opens the next one`() {
+        send(Posted(timerActivity), Posted(music), Expand(), Switch(1))
+        assertEquals(IslandState.Expanded(Card.Activity(music)), state)
+    }
+
+    @Test
+    fun `a single activity cannot be switched`() {
+        send(Posted(music), Switch(1))
+        assertEquals(IslandState.Compact(music), state)
+        assertEquals(listOf(Cue.LIMIT), cues)
+    }
+
+    @Test
+    fun `something more important takes the pill back, an update does not`() {
+        send(Posted(timerActivity), Posted(music), Switch(1), Posted(timerActivity))
+        assertEquals("music", state.mainActivity?.id)
+        send(Posted(call))
+        assertEquals("call", state.mainActivity?.id)
+        assertNull(model.focusId)
+    }
+
+    @Test
+    fun `a dismissed activity stays away until it starts anew`() {
+        send(Posted(music), Dismiss())
+        assertEquals(IslandState.Idle, state)
+        assertEquals(listOf(Cue.DISMISS), cues)
+        send(Posted(music))
+        assertEquals(IslandState.Idle, state, "an update does not bring it back")
+        send(Removed("music"), Posted(music))
+        assertEquals(IslandState.Compact(music), state)
+    }
+
+    @Test
+    fun `dismissing the bubble keeps the pill`() {
+        send(Posted(timerActivity), Posted(music), Dismiss("music"))
+        assertEquals(IslandState.Compact(timerActivity), state)
+    }
+
+    // endregion
+
+    // region Hiding
+
+    @Test
+    fun `opening the app of an activity makes the island switch to another`() {
+        val clock = timerActivity.copy(packageName = "clock")
+        val player = music.copy(packageName = "player")
+        send(Posted(clock), Posted(player))
+        assertEquals(IslandState.Split(clock, player), state)
+        send(Foreground("clock"))
+        assertEquals(IslandState.Split(player, clock), state)
+        send(Foreground("home"))
+        assertEquals(IslandState.Split(clock, player), state)
+    }
+
+    @Test
+    fun `the only activity stays while its app is open`() {
+        val clock = timerActivity.copy(packageName = "clock")
+        send(Posted(clock), Foreground("clock"))
+        assertEquals(IslandState.Compact(clock), state)
+    }
+
+    @Test
+    fun `an open app takes back an earlier swipe, but not a later one`() {
+        val clock = timerActivity.copy(packageName = "clock")
+        val player = music.copy(packageName = "player")
+        send(Posted(clock), Posted(player), Switch(1), Foreground("player"))
+        assertEquals(IslandState.Split(clock, player), state)
+        send(Switch(1))
+        assertEquals(IslandState.Split(player, clock), state)
+    }
+
+    @Test
+    fun `ringing and open cards do not care which app is open`() {
+        val phone = ringing().copy(packageName = "phone")
+        send(Foreground("phone"), Posted(music), Posted(phone))
+        assertEquals(IslandState.Expanded(Card.Activity(phone)), state)
+        val player = music.copy(packageName = "player")
+        model = IslandModel()
+        send(Posted(timerActivity), Posted(player), Switch(1), Expand())
+        send(Foreground("player"))
+        assertEquals(IslandState.Expanded(Card.Activity(player)), state)
+        send(Collapse)
+        assertEquals(IslandState.Split(timerActivity, player), state)
+    }
+
+    @Test
+    fun `while hidden, activities are remembered and alerts are not`() {
+        send(Blocked(setOf(Blocker.FULLSCREEN)), Posted(music), Posted(alert("battery")))
+        assertEquals(IslandState.Hidden, state)
+        assertEquals(emptyList(), effects)
+        send(Blocked(emptySet()))
+        assertEquals(IslandState.Compact(music), state)
+    }
+
+    @Test
+    fun `it stays hidden until the last reason is gone`() {
+        send(Blocked(setOf(Blocker.FULLSCREEN, Blocker.GAME)), Blocked(setOf(Blocker.GAME)))
+        assertEquals(IslandState.Hidden, state)
+        send(Blocked(emptySet()))
+        assertEquals(IslandState.Idle, state)
+    }
+
+    @Test
+    fun `a call that rings while hidden opens as soon as there is room`() {
+        send(Blocked(setOf(Blocker.LOCK_SCREEN)), Posted(ringing()))
+        assertEquals(IslandState.Hidden, state)
+        send(Blocked(emptySet()))
+        assertEquals(IslandState.Expanded(Card.Activity(ringing())), state)
+    }
+
+    @Test
+    fun `nothing the person does reaches a hidden island`() {
+        send(Posted(music), Posted(parcel), Blocked(setOf(Blocker.GAME)))
+        for (event in listOf(Expand(), Collapse, Dismiss(), Switch(1), OpenQuickActions, TouchedOutside, Held(true))) {
+            send(event)
+            assertEquals(IslandState.Hidden, state)
+            assertEquals(emptyList(), effects, "$event")
+        }
+    }
+
+    // endregion
+
+    /** Throws thousands of random but repeatable sequences at the machine and checks what must always hold. */
+    @Test
+    fun `no sequence of events leads to an impossible state`() {
+        val ids = listOf("a", "b", "c", "d", "e")
+        repeat(3_000) { seed ->
+            val random = Random(seed)
+            model = IslandModel()
+            repeat(40) { step ->
+                val id = ids.random(random)
+                val event = when (random.nextInt(14)) {
+                    0, 1, 2 -> Posted(activity(id, ActivityTier.entries.random(random), urgent = random.nextInt(4) == 0, postedAt = step.toLong()))
+                    3, 4 -> Posted(alert("alert-$id", ActivityTier.entries.random(random)))
+                    5 -> Removed(if (random.nextBoolean()) id else "alert-$id")
+                    6 -> Expand(id.takeIf { random.nextBoolean() })
+                    7 -> Collapse
+                    8 -> Dismiss(id.takeIf { random.nextBoolean() })
+                    9 -> Switch(if (random.nextBoolean()) 1 else -1)
+                    10 -> PeekElapsed(model.peekToken)
+                    11 -> Held(random.nextBoolean())
+                    12 -> Blocked(if (random.nextBoolean()) setOf(Blocker.entries.random(random)) else emptySet())
+                    else -> listOf(OpenQuickActions, TouchedOutside, Configured(ActivityTier.entries.shuffled(random), random.nextBoolean())).random(random)
+                }
+                send(event)
+                checkInvariants("seed $seed, step $step, $event")
+            }
+        }
+    }
+
+    private fun checkInvariants(where: String) {
+        assertEquals(model.blockers.isNotEmpty(), state is IslandState.Hidden, where)
+        assertTrue(model.waiting.size <= IslandMachine.MAX_WAITING_ALERTS, where)
+        assertEquals(model.waiting.distinctBy { it.id }, model.waiting, where)
+        assertEquals(ActivityTier.entries.toSet(), model.queue.order.toSet(), where)
+        when (val now = state) {
+            is IslandState.Compact -> assertTrue(now.main in model.visible, where)
+            is IslandState.Split -> {
+                assertTrue(now.main in model.visible && now.bubble in model.visible, where)
+                assertNotEquals(now.main.id, now.bubble.id, where)
+                assertTrue(model.allowSplit, where)
+            }
+            IslandState.Idle -> assertTrue(model.visible.isEmpty(), where)
+            is IslandState.Peek -> assertTrue(now.alert.isBrief && model.waiting.none { it.id == now.alert.id }, where)
+            is IslandState.Expanded, IslandState.Hidden -> Unit
+        }
+        if (state !is IslandState.Peek && state !is IslandState.Expanded) assertTrue(model.waiting.isEmpty(), where)
+        if (state !is IslandState.Peek) assertFalse(effects.any { it is IslandEffect.StartPeekTimer }, where)
+    }
+}

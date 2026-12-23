@@ -1,0 +1,143 @@
+package app.isle.overlay
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
+import app.isle.R
+import app.isle.core.ActivityContent
+import app.isle.core.IslandState
+import app.isle.core.LiveActivity
+import app.isle.core.LiveClock
+import app.isle.core.SystemAlert
+import app.isle.core.mainActivity
+import app.isle.gestures.IslandAction
+import app.isle.overlay.content.label
+import app.isle.overlay.content.rememberSeconds
+import app.isle.overlay.content.spokenClock
+import app.isle.overlay.scene.Frame
+import app.isle.overlay.scene.IslandSceneController
+import kotlin.math.roundToInt
+
+/**
+ * What TalkBack finds on the resting island: one element that says what is going on, with every
+ * gesture available as an action. An open card speaks for itself.
+ *
+ * Takes no touches, so it can sit on top of the island without getting in the way of a finger.
+ *
+ * @param fillsWindow true in a window that is exactly as large as the island, see [TouchPad]
+ * @param hideMessages keeps the sender of a message out of it, as on the lock screen
+ */
+@Composable
+internal fun IslandSemantics(
+    scene: IslandSceneController,
+    fillsWindow: Boolean,
+    hideMessages: Boolean,
+    onAction: (IslandAction, LiveActivity?) -> Unit,
+) {
+    val state = scene.state
+    if (state is IslandState.Hidden || state is IslandState.Expanded) return
+    val frame = scene.restingFrame ?: return
+    val minTouch = scene.layout?.minTouch ?: return
+    val main = state.mainActivity
+    val bubble = (state as? IslandState.Split)?.bubble
+
+    val spoken = when {
+        main == null -> stringResource(R.string.island_idle)
+        bubble == null -> main.spoken(hideMessages)
+        else -> stringResource(R.string.island_two, main.spoken(hideMessages), bubble.spoken(hideMessages))
+    }
+    val isMedia = main?.content is ActivityContent.Media
+    val tapAction = when {
+        main == null -> IslandAction.SCROLL_TO_TOP
+        isMedia -> IslandAction.EXPAND
+        else -> IslandAction.OPEN_APP
+    }
+    val holdAction = if (main == null) IslandAction.QUICK_ACTIONS else IslandAction.EXPAND
+    val extra = buildList {
+        if (main != null) {
+            if (isMedia) {
+                add(IslandAction.PLAY_PAUSE)
+                add(IslandAction.OPEN_APP)
+            }
+            if (bubble != null) add(IslandAction.SWITCH_ACTIVITY)
+            add(IslandAction.COLLAPSE_OR_DISMISS)
+            add(IslandAction.SCROLL_TO_TOP)
+        } else {
+            add(IslandAction.NOTIFICATION_SHADE)
+        }
+    }
+    val tapLabel = stringResource(tapAction.label)
+    val holdLabel = stringResource(holdAction.label)
+    val actions = extra.map { action ->
+        CustomAccessibilityAction(stringResource(action.label)) {
+            onAction(action, main)
+            true
+        }
+    }
+    Box(
+        (if (fillsWindow) Modifier.fillMaxSize() else Modifier.coverIsland(frame, minTouch))
+            .semantics {
+                contentDescription = spoken
+                onClick(tapLabel) {
+                    onAction(tapAction, main)
+                    true
+                }
+                onLongClick(holdLabel) {
+                    onAction(holdAction, main)
+                    true
+                }
+                customActions = actions
+            },
+    )
+}
+
+private fun Modifier.coverIsland(frame: Frame, minTouch: Float): Modifier = layout { measurable, parent ->
+    val width = maxOf(frame.width, minTouch).roundToInt()
+    val height = maxOf(frame.bottom, minTouch).roundToInt()
+    val placeable = measurable.measure(Constraints.fixed(width, height))
+    layout(parent.maxWidth, parent.maxHeight) {
+        placeable.place(parent.maxWidth / 2 + (frame.centerX - width / 2f).roundToInt(), 0)
+    }
+}
+
+/** One sentence per activity. Private message text is left to the card, which has to be opened. */
+@Composable
+private fun LiveActivity.spoken(hideMessages: Boolean): String = when (val content = content) {
+    is ActivityContent.Media -> stringResource(
+        if (content.isPlaying) R.string.spoken_playing else R.string.spoken_paused, content.title, content.artist,
+    )
+    is ActivityContent.Call ->
+        if (content.phase == ActivityContent.Call.Phase.RINGING) stringResource(R.string.spoken_ringing, content.caller)
+        else stringResource(R.string.spoken_call, content.caller).withTime(content.clock)
+    is ActivityContent.Timer ->
+        if (content.isFinished) stringResource(R.string.spoken_timer_done, content.label)
+        else content.label.withTime(content.clock)
+    is ActivityContent.Navigation -> stringResource(R.string.spoken_navigation, content.distance, content.instruction)
+    is ActivityContent.Progress -> listOfNotNull(content.title, content.status, content.detail).joinToString(", ")
+    is ActivityContent.Message -> stringResource(R.string.spoken_message, if (hideMessages) appName else content.sender)
+    is ActivityContent.System -> when (val alert = content.alert) {
+        is SystemAlert.Charging -> stringResource(R.string.charging_level, alert.level)
+        is SystemAlert.LowBattery -> stringResource(R.string.battery_left, alert.level)
+        is SystemAlert.Bluetooth -> stringResource(
+            if (alert.connected) R.string.spoken_bt_on else R.string.spoken_bt_off, alert.device,
+        )
+        is SystemAlert.Ringer -> stringResource(R.string.spoken_ringer, stringResource(alert.mode.label))
+        SystemAlert.Flashlight -> stringResource(R.string.toggle_on, stringResource(R.string.action_flashlight))
+    }
+}
+
+/** Follows the clock, because TalkBack may get here long after the island last changed. */
+@Composable
+private fun String.withTime(clock: LiveClock?): String =
+    if (clock == null) this
+    else stringResource(R.string.spoken_clock, this, spokenClock(clock, rememberSeconds(clock)))

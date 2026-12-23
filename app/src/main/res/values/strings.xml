@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Isle</string>
+
+    <!-- Actions -->
+    <string name="action_none">None</string>
+    <string name="action_scroll_to_top">Scroll to top</string>
+    <string name="action_open_app">Open app</string>
+    <string name="action_expand">Expand</string>
+    <string name="action_collapse">Collapse or dismiss</string>
+    <string name="action_switch">Switch activity</string>
+    <string name="action_quick_actions">Quick actions</string>
+    <string name="action_shade">Notifications</string>
+    <string name="action_quick_settings">Quick settings</string>
+    <string name="action_play_pause">Play or pause</string>
+    <string name="action_next">Next track</string>
+    <string name="action_previous">Previous track</string>
+    <string name="action_flashlight">Flashlight</string>
+    <string name="action_ringer">Ringer</string>
+    <string name="action_screenshot">Screenshot</string>
+    <string name="action_lock">Lock</string>
+    <string name="action_power">Power</string>
+    <string name="action_recents">Recents</string>
+    <string name="action_isle_settings">Isle</string>
+    <string name="toggle_on">%1$s, on</string>
+
+    <!-- Live content -->
+    <string name="seek_bar">Playback position</string>
+    <string name="media_play">Play</string>
+    <string name="media_pause">Pause</string>
+    <string name="call_incoming">Incoming call</string>
+    <string name="call_incoming_short">Ringing</string>
+    <string name="call_ongoing">Ongoing call</string>
+    <string name="call_answer">Answer</string>
+    <string name="call_decline">Decline</string>
+    <string name="call_hang_up">Hang up</string>
+    <string name="call_unknown">Unknown caller</string>
+    <string name="timer_done">Done</string>
+    <string name="timer_label">Timer</string>
+    <string name="message_locked">Unlock to read</string>
+    <string name="message_redacted">Android hid this message because it may contain a security code.</string>
+    <string name="message_clear">Clear</string>
+    <string name="message_attachment">Sent an attachment</string>
+    <string name="reply_hint">Reply to %1$s</string>
+    <string name="reply_send">Send</string>
+    <string name="reply_sending">Sending…</string>
+    <string name="reply_sent">Sent</string>
+    <string name="reply_failed">Not sent. Tap to try again.</string>
+
+    <!-- System alerts -->
+    <string name="alert_charging">Charging</string>
+    <string name="alert_low_battery">Low battery</string>
+    <string name="alert_ringer">Ringer</string>
+    <string name="charging_level">%1$d%% charged</string>
+    <string name="charging_time">Full in %1$d min</string>
+    <string name="battery_left">%1$d%% left</string>
+    <string name="battery_saver">Battery Saver</string>
+    <string name="bt_connected">Connected</string>
+    <string name="bt_disconnected">Disconnected</string>
+    <string name="bt_settings">Bluetooth settings</string>
+    <string name="ringer_sound">Sound</string>
+    <string name="ringer_vibrate">Vibrate</string>
+    <string name="ringer_silent">Silent</string>
+    <string name="flashlight_state">On</string>
+    <string name="turn_off">Turn off</string>
+
+    <!-- Spoken by TalkBack -->
+    <string name="island_idle">Isle</string>
+    <string name="island_two">%1$s. Also: %2$s</string>
+    <string name="spoken_playing">Playing %1$s, %2$s</string>
+    <string name="spoken_paused">Paused %1$s, %2$s</string>
+    <string name="spoken_ringing">Incoming call from %1$s</string>
+    <string name="spoken_call">On a call with %1$s</string>
+    <string name="spoken_clock">%1$s, %2$s</string>
+    <string name="spoken_left">%1$s left</string>
+    <string name="spoken_position">%1$s of %2$s</string>
+    <plurals name="spoken_hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+    <plurals name="spoken_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <plurals name="spoken_seconds">
+        <item quantity="one">%1$d second</item>
+        <item quantity="other">%1$d seconds</item>
+    </plurals>
+    <string name="spoken_timer_done">%1$s is done</string>
+    <string name="spoken_navigation">%1$s, %2$s</string>
+    <string name="spoken_message">Message from %1$s</string>
+    <string name="spoken_bt_on">%1$s connected</string>
+    <string name="spoken_bt_off">%1$s disconnected</string>
+    <string name="spoken_ringer">Ringer: %1$s</string>
+
+    <!-- Accessibility service, shown in the system settings -->
+    <string name="service_label">Isle</string>
+    <string name="system_name">System</string>
+    <string name="alert_bluetooth">Bluetooth audio</string>
+    <string name="service_summary">Draws the island around the camera and scrolls to the top when you tap the status bar.</string>
+    <string name="service_description">Isle uses this service for three things:\n\n• Drawing the island above the status bar.\n• Finding the scrollable list in the app in front when you tap the status bar, and scrolling it to the top.\n• Opening notifications, quick settings and the other quick actions you choose.\n\nIsle does not read or store what is on your screen. It has no internet access, so nothing can leave your device.</string>
+</resources>

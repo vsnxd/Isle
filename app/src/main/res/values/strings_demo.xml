@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made-up people, songs and places for the demo mode. -->
+<resources>
+    <string name="demo_track_1">Midnight Ferry</string>
+    <string name="demo_artist_1">Coral Avenue</string>
+    <string name="demo_track_2">Slow Satellites</string>
+    <string name="demo_artist_2">Juno Park</string>
+    <string name="demo_track_3">Golden Hour Static</string>
+    <string name="demo_artist_3">The Low Tides</string>
+    <string name="demo_caller">Alex Rivera</string>
+    <string name="demo_timer">Pasta</string>
+    <string name="demo_stop">Stop</string>
+    <string name="demo_resume">Resume</string>
+    <string name="demo_add_minute">+1 min</string>
+    <string name="demo_step_1">Turn right onto Harbour Street</string>
+    <string name="demo_step_2">Continue straight on Mill Road</string>
+    <string name="demo_step_3">Turn left onto Garden Lane</string>
+    <string name="demo_metres">%1$d m</string>
+    <string name="demo_eta">8 min · 2.4 km</string>
+    <string name="demo_end_route">End route</string>
+    <string name="demo_delivery">Your order is on the way</string>
+    <string name="demo_delivered">Your order has arrived</string>
+    <string name="demo_delivery_detail">Two stops before yours</string>
+    <string name="demo_minutes">%1$d min</string>
+    <string name="demo_sender">Noor</string>
+    <string name="demo_message">Are we still on for seven? I got us the table by the window.</string>
+    <string name="demo_headphones">Studio Buds</string>
+</resources>
