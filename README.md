@@ -4,9 +4,9 @@ Isle turns the camera cutout of an Android phone into a small live island. It sh
 
 | | | |
 |---|---|---|
-| ![The empty island, a circle around the camera](docs/screenshots/empty-1.5.0.jpg) | ![The same with a rainbow outline](docs/screenshots/outline-rainbow-1.6.0.jpg) | ![A timer stacked on top of music, whose edge shows below](docs/screenshots/stacked-1.6.0.jpg) |
-| ![A timer in the pill, with music in a bubble beside it](docs/screenshots/pill-1.5.0.jpg) | ![Music with artwork, seek bar and controls](docs/screenshots/music-1.5.0.jpg) | ![An incoming call with decline and answer](docs/screenshots/call-1.5.0.jpg) |
-| ![Navigation with the next turn](docs/screenshots/navigation-1.5.0.jpg) | ![A message with a reply field](docs/screenshots/message-1.5.0.jpg) | ![Quick actions such as flashlight and screenshot](docs/screenshots/quick-actions-1.5.0.jpg) |
+| ![The outline around the camera: rainbow, circling light and pulsing](docs/screenshots/outline-1.6.0.gif) | ![A timer stacked on top of music, swiped to switch](docs/screenshots/stacked-1.6.0.gif) | ![A timer with music in a bubble beside it, swiped to switch](docs/screenshots/two-1.6.0.gif) |
+| ![Music opens into artwork, seek bar and controls](docs/screenshots/music-1.6.0.gif) | ![An incoming call is answered and becomes a pill](docs/screenshots/call-1.6.0.gif) | ![Directions open into a card with the next turn](docs/screenshots/navigation-1.6.0.gif) |
+| ![A message appears and makes way for music again](docs/screenshots/message-1.6.0.gif) | ![Holding the empty island opens quick actions such as flashlight and screenshot](docs/screenshots/quick-actions-1.6.0.gif) | ![Short alerts: charging and headphones connected](docs/screenshots/alerts-1.6.0.gif) |
 
 ## Install
 
