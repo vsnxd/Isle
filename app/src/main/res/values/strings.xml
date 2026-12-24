@@ -7,6 +7,7 @@
     <string name="action_scroll_to_top">Scroll to top</string>
     <string name="action_open_app">Open app</string>
     <string name="action_expand">Expand</string>
+    <string name="action_expand_all">Expand all</string>
     <string name="action_collapse">Collapse or dismiss</string>
     <string name="action_switch">Switch activity</string>
     <string name="action_bring_back">Bring back</string>

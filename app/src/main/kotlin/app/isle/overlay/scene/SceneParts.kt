@@ -92,12 +92,12 @@ class Slot(val key: SlotKey, activity: LiveActivity?) {
     var heroTop by mutableFloatStateOf(Float.NaN)
 
     /** Null until the content has been measured, so the island never moves to a guess. */
-    fun frameIn(layout: IslandLayout): Frame? = when (key) {
+    fun frameIn(layout: IslandLayout, cardTop: Float): Frame? = when (key) {
         is SlotKey.Sides ->
             if (leadWidth.isNaN() || trailWidth.isNaN()) null
             else layout.sides(leadWidth, trailWidth)
         is SlotKey.ActivityCard, SlotKey.QuickActions ->
-            if (cardHeight.isNaN()) null else layout.card(cardHeight)
+            if (cardHeight.isNaN()) null else layout.card(cardHeight, cardTop)
     }
 }
 

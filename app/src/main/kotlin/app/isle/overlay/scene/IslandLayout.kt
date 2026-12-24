@@ -16,6 +16,7 @@ object IslandDimens {
     val CardCorner: Dp = 34.dp
     val CardPadding: Dp = 18.dp
     val BubbleGap: Dp = 8.dp
+    val CardGap: Dp = 8.dp
     val MinCompactHeight: Dp = 30.dp
     val SidesHero: Dp = 24.dp
     val CardHero: Dp = 58.dp
@@ -45,6 +46,9 @@ class IslandLayout(
     private val cardCorner = with(density) { IslandDimens.CardCorner.toPx() }
     private val minCompactHeight = with(density) { IslandDimens.MinCompactHeight.toPx() }
     private val bubbleGap = with(density) { IslandDimens.BubbleGap.toPx() }
+    /** Between the pill and the card below it, and from one card to the next. */
+    val cardGap = with(density) { IslandDimens.CardGap.toPx() }
+    private val roomPerCard = with(density) { 190.dp.toPx() }
     private val bandClearance = with(density) { 2.dp.toPx() }
     private val topEdge = with(density) { 2.dp.toPx() }
 
@@ -64,6 +68,16 @@ class IslandLayout(
 
     /** Space between pill and bubble once they have separated. */
     val restingBubbleGap: Float get() = bubbleGap
+
+    /** Under a low status bar the pill has to grow downwards, or it would stick to the edge of the screen. */
+    private val pillTop: Float get() = (idle.centerY - compactHeight / 2f).coerceAtLeast(minOf(idle.top, topEdge))
+
+    /** Top of a card that hangs below the pill. */
+    val hangingTop: Float get() = maxOf(pillTop + compactHeight, camera.bottom.takeIf { camera.side != CameraSide.NONE } ?: 0f) + cardGap
+
+    /** How many cards fit on the display one below the other, for cards of the usual height. */
+    val cardsThatFit: Int
+        get() = ((anchor.screenHeight - hangingTop) / (roomPerCard + cardGap)).toInt().coerceIn(1, MAX_CARDS)
 
     val cardWidth: Float = minOf(anchor.screenWidth - 2 * cardEdge, cardMaxWidth)
 
@@ -103,12 +117,10 @@ class IslandLayout(
         }
         val clampedLeft = left.coerceAtLeast(anchor.screenLeft + screenEdge)
         val clampedRight = right.coerceAtMost(anchor.screenRight - screenEdge)
-        // Under a low status bar it has to grow downwards, or it would stick to the edge of the screen.
-        val top = (idle.centerY - compactHeight / 2f).coerceAtLeast(minOf(idle.top, topEdge))
         return Frame.ofEdges(
             left = minOf(clampedLeft, idle.left),
             right = maxOf(clampedRight, idle.right),
-            top = top,
+            top = pillTop,
             height = compactHeight,
             corner = compactHeight / 2f,
         )
@@ -153,14 +165,19 @@ class IslandLayout(
     }
 
     /** Full-width card, centred on the screen rather than on a corner camera. */
-    fun card(contentHeight: Float): Frame {
+    fun card(contentHeight: Float, top: Float = idle.top): Frame {
         val screenCenter = (anchor.screenLeft + anchor.screenRight) / 2f
         return Frame(
             centerX = screenCenter,
-            top = idle.top,
+            top = top,
             width = cardWidth,
             height = contentHeight,
             corner = minOf(cardCorner, contentHeight / 2f),
         )
+    }
+
+    private companion object {
+        /** More than this is a list, and Android has one of those already. */
+        const val MAX_CARDS = 4
     }
 }

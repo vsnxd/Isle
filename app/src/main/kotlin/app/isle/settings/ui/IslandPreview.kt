@@ -79,9 +79,10 @@ import app.isle.overlay.IslandScale
 import app.isle.overlay.readDisplayFacts
 import app.isle.overlay.scene.IslandAnchor
 import app.isle.overlay.scene.IslandLayout
-import app.isle.overlay.scene.IslandScene
-import app.isle.overlay.scene.IslandSceneController
+import app.isle.overlay.scene.IslandStage
 import app.isle.overlay.scene.SceneHost
+import app.isle.overlay.scene.StageScene
+import app.isle.overlay.scene.picture
 import app.isle.settings.IsleSettings
 import app.isle.settings.Outline
 import app.isle.settings.Placement
@@ -238,7 +239,7 @@ private fun PreviewIsland(stage: PreviewStage, settings: IsleSettings, anchor: I
     val own = remember(scale) { Density(scale.unit) }
     val fontScale = LocalDensity.current.fontScale
     val springs = remember(settings.motion) { IslandSprings(settings.motion.preset.scheme(), settings.motion.reduce) }
-    val controller = remember(scope, own) { IslandSceneController(scope, SceneHost.Unbounded, own, springs) }
+    val controller = remember(scope, own) { IslandStage(scope, SceneHost.Unbounded, own, springs) }
     LaunchedEffect(controller, springs) { controller.springs = springs }
     val layout = remember(anchor, scale) { IslandLayout(anchor, own, scale.minTouch) }
     LaunchedEffect(controller, layout) { controller.placeOn(layout) }
@@ -246,8 +247,7 @@ private fun PreviewIsland(stage: PreviewStage, settings: IsleSettings, anchor: I
         stage.store.dispatch(settings.activities.configurationFor(layout))
     }
     LaunchedEffect(controller, stage) {
-        stage.store.model.map { it.state to it.behind }.distinctUntilChanged()
-            .collect { (state, behind) -> controller.show(state, behind) }
+        stage.store.model.map { it.picture }.distinctUntilChanged().collect(controller::show)
     }
     IslandTheme(settings.motion.preset) {
         val accent = MaterialTheme.colorScheme.primary
@@ -269,7 +269,7 @@ private fun PreviewIsland(stage: PreviewStage, settings: IsleSettings, anchor: I
             LocalDensity provides Density(scale.unit, fontScale),
         ) {
             // The scene puts its anchor in the middle of whatever it is given.
-            IslandScene(controller, Modifier.offset { IntOffset((anchor.centerX - anchor.screenWidth / 2f).roundToInt(), 0) })
+            StageScene(controller, Modifier.offset { IntOffset((anchor.centerX - anchor.screenWidth / 2f).roundToInt(), 0) })
         }
     }
 }

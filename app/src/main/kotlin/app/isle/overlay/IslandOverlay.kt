@@ -34,6 +34,7 @@ import app.isle.R
 import app.isle.core.IslandEvent
 import app.isle.core.IslandState
 import app.isle.core.LiveActivity
+import app.isle.core.mainActivity
 import app.isle.design.IslandSprings
 import app.isle.design.IslandTheme
 import app.isle.design.scheme
@@ -45,8 +46,10 @@ import app.isle.overlay.content.IslandEnvironment
 import app.isle.overlay.content.LocalIslandEnvironment
 import app.isle.overlay.content.shown
 import app.isle.overlay.scene.IslandLayout
-import app.isle.overlay.scene.IslandScene
-import app.isle.overlay.scene.IslandSceneController
+import app.isle.overlay.scene.IslandStage
+import app.isle.overlay.scene.StagePicture
+import app.isle.overlay.scene.StageScene
+import app.isle.overlay.scene.picture
 import app.isle.scroll.ScrollToTop
 import app.isle.scroll.StatusBarStrip
 import app.isle.settings.IsleSettings
@@ -105,7 +108,7 @@ internal class IslandOverlay(
     )
     private val root: IslandTouchLayout
     private val window: IslandWindow
-    private val scene: IslandSceneController
+    private val scene: IslandStage
     private val gestures: IslandGestures
     private val strip = StatusBarStrip(context, windowManager, handover, StripCallbacks())
 
@@ -113,7 +116,7 @@ internal class IslandOverlay(
         lateinit var gestures: IslandGestures
         root = IslandTouchLayout(context) { gestures }
         window = IslandWindow(context, windowManager, display, root, owners, density)
-        scene = IslandSceneController(scope, window, Density(scale.unit), springsFor(settings))
+        scene = IslandStage(scope, window, Density(scale.unit), springsFor(settings))
         gestures = IslandGestures(scene, graph.store, { settings.gestures }, actions, haptics, handover, density)
         this.gestures = gestures
     }
@@ -171,7 +174,7 @@ internal class IslandOverlay(
 
         scope.launch { graph.settings.settings.filterNotNull().collect(::apply) }
         scope.launch {
-            graph.store.model.map { it.state to it.behind }.distinctUntilChanged().collect { (state, behind) -> show(state, behind) }
+            graph.store.model.map { it.picture }.distinctUntilChanged().collect(::show)
         }
         scope.launch { graph.store.cues.collect(haptics::play) }
         scope.launch {
@@ -202,6 +205,10 @@ internal class IslandOverlay(
         val model = graph.store.model.value
         writer.println("Isle")
         writer.println("  state: ${model.state::class.simpleName}, blockers: ${model.blockers}")
+        writer.println(
+            "  open: ${model.state.mainActivity.kind()} + ${model.fan.map { it.kind() }}, pill: " +
+                "${model.pill::class.simpleName} ${model.pill.mainActivity.kind()}",
+        )
         writer.println("  queue: ${model.queue.items.map { it.content::class.simpleName }}, waiting: ${model.waiting.size}")
         writer.println("  screen: ${watcher.screen.value}")
         writer.println("  display: $facts")
@@ -210,6 +217,9 @@ internal class IslandOverlay(
         writer.println("  strip: ${strip.describe()}")
         writer.println("  last scroll: $lastScroll, flicks: ${scrolling.flicks}")
     }
+
+    /** What sort of activity it is. Never what it says. */
+    private fun LiveActivity?.kind(): String? = this?.content?.let { it::class.simpleName }?.substringAfter('$')
 
     // region Reacting
 
@@ -222,7 +232,8 @@ internal class IslandOverlay(
         graph.hub.reconsider()
     }
 
-    private fun show(state: IslandState, behind: List<LiveActivity>) {
+    private fun show(picture: StagePicture) {
+        val state = picture.state
         // Content can only be measured in a visible window, and the scene only moves once it has been.
         if (state !is IslandState.Hidden && (state !is IslandState.Idle || scene.layout?.anchor?.showIdle == true)) {
             window.wake()
@@ -230,7 +241,7 @@ internal class IslandOverlay(
         val isOpen = state is IslandState.Expanded
         if (!isOpen) window.setTyping(false)
         window.isOpen = isOpen
-        scene.show(state, behind)
+        scene.show(picture)
     }
 
     private fun react(screen: Screen, settings: IsleSettings) {
@@ -278,7 +289,7 @@ internal class IslandOverlay(
         val layout = IslandLayout(anchor, Density(scale.unit), scale.minTouch)
         scene.placeOn(layout)
         graph.store.dispatch(settings.activities.configurationFor(layout))
-        graph.store.model.value.let { show(it.state, it.behind) }
+        show(graph.store.model.value.picture)
         configureStrip(watcher.screen.value, settings)
     }
 
@@ -322,10 +333,10 @@ internal class IslandOverlay(
         scrollJob = scope.launch {
             val outcome = scrolling.run(tapX) {
                 haptics.confirm()
-                scene.blip()
+                scene.main.blip()
             }
             lastScroll = outcome
-            if (outcome == ScrollToTop.Outcome.NOTHING_TO_SCROLL) scene.shake()
+            if (outcome == ScrollToTop.Outcome.NOTHING_TO_SCROLL) scene.main.shake()
         }
     }
 
@@ -348,8 +359,9 @@ internal class IslandOverlay(
         val screen by watcher.screen.collectAsState()
         val model by graph.store.model.collectAsState()
         val stored by graph.settings.settings.collectAsState()
+        PillSemantics(scene.pill, hideMessages = screen.isLocked) { graph.store.dispatch(IslandEvent.Expand(it)) }
         IslandSemantics(
-            scene, fillsWindow,
+            scene.main, fillsWindow,
             hideMessages = screen.isLocked,
             canBringBack = model.dismissedLast != null,
             gestures = (stored ?: settings).gestures,
@@ -388,7 +400,7 @@ internal class IslandOverlay(
                 LocalIslandEnvironment provides environment,
                 LocalDensity provides Density(scale.unit, LocalDensity.current.fontScale),
             ) {
-                IslandScene(scene)
+                StageScene(scene)
                 if (window.pad == null) SpokenIsland(fillsWindow = false)
             }
         }

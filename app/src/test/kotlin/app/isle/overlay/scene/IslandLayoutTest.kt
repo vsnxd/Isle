@@ -49,6 +49,24 @@ class IslandLayoutTest {
     }
 
     @Test
+    fun `a hanging card leaves room for the pill and the camera`() {
+        for (layout in all) {
+            val pill = layout.sides(60f, 130f)
+            val card = layout.card(400f, layout.hangingTop)
+            assertEquals(layout.cardGap, card.top - pill.bottom, 0.01f)
+            if (layout !== none) assertTrue(card.top > layout.anchor.camera.bottom)
+            layout.assertOnScreen(card)
+        }
+    }
+
+    @Test
+    fun `as many cards as the display has room for`() {
+        assertEquals(4, center.cardsThatFit)
+        assertEquals(1, layout(null, width = 2400, height = 1080).cardsThatFit, "a phone in landscape")
+        assertEquals(1, layout(null, height = 500).cardsThatFit, "never none")
+    }
+
+    @Test
     fun `the bubble goes where there is room`() {
         assertEquals(1f, center.bubbleSide)
         assertEquals(1f, left.bubbleSide)

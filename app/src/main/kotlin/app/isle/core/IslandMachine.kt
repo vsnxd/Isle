@@ -14,6 +14,9 @@ package app.isle.core
  * Switch brings back a dismissed activity when there is no next one. BringBack does so in any state but
  * Peek and Hidden.
  *
+ * With several activities, Expand on the open card brings out the cards of the others, and Dismiss puts
+ * them back before it closes the last one. See [IslandState.Expanded].
+ *
  * "Resting" is Idle, Compact or Split, depending on what is in the queue.
  */
 object IslandMachine {
@@ -51,6 +54,7 @@ private class Reduction(private var model: IslandModel) {
             is IslandEvent.Foreground -> bringToFront(event.packageName)
             is IslandEvent.Configured -> configure(event)
         }
+        refreshOthers()
         return IslandMachine.Step(model, effects)
     }
 
@@ -86,7 +90,7 @@ private class Reduction(private var model: IslandModel) {
                     leaveCard()
                     play(Cue.COLLAPSE)
                 } else {
-                    model = model.copy(state = IslandState.Expanded(Card.Activity(current)))
+                    model = model.copy(state = model.opened(current, isFanned))
                 }
             state is IslandState.Expanded || state is IslandState.Peek -> Unit
             else -> rest()
@@ -129,7 +133,11 @@ private class Reduction(private var model: IslandModel) {
         when {
             state is IslandState.Hidden -> Unit
             state is IslandState.Peek -> if (state.alert.id == id) endPeek()
-            state is IslandState.Expanded -> if (state.isCardFor(id) && !state.isDelivering()) leaveCard()
+            state is IslandState.Expanded -> if (state.isCardFor(id) && !state.isDelivering()) {
+                // Of several open cards the next one moves up.
+                val next = state.others.firstOrNull { it.id != id }
+                if (state.isFanned && next != null) show(next, automatic = false) else leaveCard()
+            }
             else -> rest()
         }
     }
@@ -139,6 +147,7 @@ private class Reduction(private var model: IslandModel) {
     // region User
 
     private fun expand(id: String?) {
+        (model.state as? IslandState.Expanded)?.let { return expandFurther(it, id) }
         val target = when (val state = model.state) {
             is IslandState.Compact -> state.main
             is IslandState.Split -> if (id == state.bubble.id) state.bubble else state.main
@@ -151,6 +160,23 @@ private class Reduction(private var model: IslandModel) {
         if (target.id in model.queue) model = model.copy(focusId = target.id)
         show(target, automatic = false)
         play(Cue.EXPAND)
+    }
+
+    /** A card is open already. */
+    private fun expandFurther(state: IslandState.Expanded, id: String?) {
+        val other = state.others.firstOrNull { it.id == id }
+        when {
+            other != null -> {
+                model = model.copy(focusId = other.id)
+                show(other, automatic = false)
+                play(Cue.SWITCH)
+            }
+            state.others.isEmpty() || state.isFanned || model.cards < 2 -> play(Cue.LIMIT)
+            else -> {
+                model = model.copy(state = state.copy(isFanned = true), autoExpandedId = null)
+                play(Cue.EXPAND)
+            }
+        }
     }
 
     private fun collapse() {
@@ -169,7 +195,14 @@ private class Reduction(private var model: IslandModel) {
 
     private fun dismiss(id: String?) {
         when (val state = model.state) {
-            is IslandState.Expanded, is IslandState.Peek -> collapse()
+            is IslandState.Expanded ->
+                if (state.isFanned) {
+                    model = model.copy(state = state.copy(isFanned = false))
+                    play(Cue.COLLAPSE)
+                } else {
+                    collapse()
+                }
+            is IslandState.Peek -> collapse()
             is IslandState.Compact -> hideActivity(state.main.id)
             is IslandState.Split -> hideActivity(if (id == state.bubble.id) id else state.main.id)
             IslandState.Idle -> play(Cue.LIMIT)
@@ -265,8 +298,9 @@ private class Reduction(private var model: IslandModel) {
 
     private fun configure(event: IslandEvent.Configured) {
         val queue = model.queue.reordered(event.order)
-        if (queue == model.queue && event.allowSplit == model.allowSplit && event.stacks == model.stacks) return
-        model = model.copy(queue = queue, allowSplit = event.allowSplit, stacks = event.stacks)
+        val next = model.copy(queue = queue, allowSplit = event.allowSplit, stacks = event.stacks, cards = event.cards)
+        if (next == model) return
+        model = next
         if (model.state is IslandState.Compact || model.state is IslandState.Split) rest()
     }
 
@@ -278,9 +312,20 @@ private class Reduction(private var model: IslandModel) {
         model = model.copy(state = model.restingState(), autoExpandedId = null)
     }
 
+    private val isFanned: Boolean get() = (model.state as? IslandState.Expanded)?.isFanned == true
+
+    /** Whatever happened, an open card knows what else is going on. */
+    private fun refreshOthers() {
+        val state = model.state as? IslandState.Expanded ?: return
+        val shown = state.mainActivity ?: return
+        val next = model.opened(shown, state.isFanned)
+        if (next != state) model = model.copy(state = next)
+    }
+
+    /** Several open cards stay open, unless the machine does this by itself. */
     private fun show(activity: LiveActivity, automatic: Boolean) {
         model = model.copy(
-            state = IslandState.Expanded(Card.Activity(activity)),
+            state = model.opened(activity, isFanned && !automatic),
             autoExpandedId = activity.id.takeIf { automatic },
         )
     }

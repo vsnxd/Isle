@@ -484,6 +484,128 @@ class IslandMachineTest {
 
     // endregion
 
+    // region Several cards
+
+    private fun several(cards: Int = 4, stacks: Boolean = false) {
+        send(Configured(ActivityTier.DefaultOrder, allowSplit = !stacks, stacks = stacks, cards = cards))
+        send(Posted(timerActivity), Posted(music), Posted(parcel))
+    }
+
+    @Test
+    fun `an open card leaves the others in the pill`() {
+        several()
+        assertEquals(IslandState.Hidden, model.pill)
+        send(Expand())
+        assertEquals(IslandState.Expanded(Card.Activity(timerActivity), listOf(music, parcel)), state)
+        assertEquals(IslandState.Split(music, parcel), model.pill)
+        assertEquals(emptyList(), model.fan)
+        send(Collapse)
+        assertEquals(IslandState.Split(timerActivity, music), state)
+        assertEquals(IslandState.Hidden, model.pill)
+    }
+
+    @Test
+    fun `stacked activities keep their edges, but under the pill`() {
+        several(stacks = true)
+        assertEquals(listOf(music, parcel), model.behind)
+        assertEquals(1, model.edgesAboveCard, "known before the card is out")
+        send(Expand())
+        assertEquals(1, model.edgesAboveCard)
+        assertEquals(IslandState.Compact(music), model.pill)
+        assertEquals(listOf(parcel), model.pillBehind)
+        assertEquals(emptyList(), model.behind)
+    }
+
+    @Test
+    fun `swiping changes which card is open`() {
+        several()
+        send(Expand(), Switch(1))
+        assertEquals(IslandState.Expanded(Card.Activity(music), listOf(parcel, timerActivity)), state)
+        assertEquals(IslandState.Split(parcel, timerActivity), model.pill)
+        send(Switch(-1), Switch(-1))
+        assertEquals(IslandState.Expanded(Card.Activity(parcel), listOf(timerActivity, music)), state)
+    }
+
+    @Test
+    fun `expanding once more fans out all cards, and dismissing goes back step by step`() {
+        several()
+        send(Expand(), Expand("timer"))
+        assertEquals(listOf(Cue.EXPAND), cues)
+        assertEquals(listOf(music, parcel), model.fan)
+        assertEquals(IslandState.Idle, model.pill, "nothing is left for it")
+        send(Expand("timer"))
+        assertEquals(listOf(Cue.LIMIT), cues)
+
+        send(Switch(1))
+        assertEquals(music, state.mainActivity)
+        assertEquals(listOf(parcel, timerActivity), model.fan)
+
+        send(Dismiss("music"))
+        assertEquals(IslandState.Expanded(Card.Activity(music), listOf(parcel, timerActivity)), state)
+        send(Dismiss("music"))
+        assertIs<IslandState.Split>(state)
+        assertTrue(model.dismissed.isEmpty(), "closing a card is not dismissing")
+    }
+
+    @Test
+    fun `a touch outside closes all cards at once`() {
+        several()
+        send(Expand(), Expand(), TouchedOutside)
+        assertIs<IslandState.Split>(state)
+        assertEquals(emptyList(), model.fan)
+    }
+
+    @Test
+    fun `cards that do not fit stay in the pill`() {
+        several(cards = 2)
+        send(Expand(), Expand())
+        assertEquals(listOf(music), model.fan)
+        assertEquals(IslandState.Compact(parcel), model.pill)
+
+        several(cards = 1)
+        send(Expand())
+        assertEquals(listOf(Cue.LIMIT), cues)
+        assertEquals(emptyList(), model.fan)
+    }
+
+    @Test
+    fun `the pill above a card opens what it shows`() {
+        several()
+        send(Expand(), Expand("parcel"))
+        assertEquals(IslandState.Expanded(Card.Activity(parcel), listOf(timerActivity, music)), state)
+        assertEquals(listOf(Cue.SWITCH), cues)
+    }
+
+    @Test
+    fun `cards follow what happens to their activities`() {
+        several()
+        send(Expand(), Expand(), Removed("music"))
+        assertEquals(listOf(parcel), model.fan)
+        send(Removed("timer"))
+        assertEquals(parcel, state.mainActivity, "the next one moves up")
+        assertEquals(IslandState.Hidden, model.pill, "and is alone")
+        val later = parcel.copy(appName = "Post")
+        send(Posted(music), Posted(later))
+        assertEquals(IslandState.Expanded(Card.Activity(later), listOf(music)), state)
+    }
+
+    @Test
+    fun `a ringing call takes the first place and folds the others`() {
+        several()
+        send(Expand(), Expand(), Posted(ringing()))
+        assertEquals(IslandState.Expanded(Card.Activity(ringing()), listOf(timerActivity, music, parcel)), state)
+    }
+
+    @Test
+    fun `whoever only wants one activity gets its card alone`() {
+        several(cards = 0)
+        send(Expand())
+        assertEquals(IslandState.Expanded(Card.Activity(timerActivity)), state)
+        assertEquals(emptySet(), model.hangs)
+    }
+
+    // endregion
+
     /** Throws thousands of random but repeatable sequences at the machine and checks what must always hold. */
     @Test
     fun `no sequence of events leads to an impossible state`() {
@@ -504,7 +626,7 @@ class IslandMachineTest {
                     10 -> PeekElapsed(model.peekToken)
                     11 -> Held(random.nextBoolean())
                     12 -> Blocked(if (random.nextBoolean()) setOf(Blocker.entries.random(random)) else emptySet())
-                    else -> listOf(OpenQuickActions, TouchedOutside, BringBack, Configured(ActivityTier.entries.shuffled(random), random.nextBoolean(), random.nextBoolean())).random(random)
+                    else -> listOf(OpenQuickActions, TouchedOutside, BringBack, Foreground(null), Configured(ActivityTier.entries.shuffled(random), random.nextBoolean(), random.nextBoolean(), random.nextInt(5))).random(random)
                 }
                 send(event)
                 checkInvariants("seed $seed, step $step, $event")
@@ -527,7 +649,19 @@ class IslandMachineTest {
             }
             IslandState.Idle -> assertTrue(model.visible.isEmpty(), where)
             is IslandState.Peek -> assertTrue(now.alert.isBrief && model.waiting.none { it.id == now.alert.id }, where)
-            is IslandState.Expanded, IslandState.Hidden -> Unit
+            is IslandState.Expanded -> {
+                val top = now.mainActivity?.id
+                if (model.cards == 0 || top == null || top !in model.queue) assertTrue(now.others.isEmpty(), where)
+                else assertEquals(model.visible.map { it.id }.toSet() - top, now.others.map { it.id }.toSet(), where)
+                assertEquals(now.others.distinctBy { it.id }, now.others, where)
+                if (now.isFanned) assertTrue(now.others.isNotEmpty() && model.cards > 1, where)
+                // Every activity is in exactly one place: open, or in the pill.
+                assertEquals(now.others.isEmpty(), model.pill is IslandState.Hidden, where)
+                assertTrue(model.fan.size < maxOf(model.cards, 1), where)
+                assertTrue(model.fan.none { it.id == model.pill.mainActivity?.id || it.id == top }, where)
+                if (now.others.isNotEmpty()) assertTrue(checkNotNull(top) in model.hangs, where)
+            }
+            IslandState.Hidden -> Unit
         }
         if (state !is IslandState.Peek && state !is IslandState.Expanded) assertTrue(model.waiting.isEmpty(), where)
         if (state !is IslandState.Peek) assertFalse(effects.any { it is IslandEffect.StartPeekTimer }, where)

@@ -112,6 +112,39 @@ internal fun IslandSemantics(
     )
 }
 
+/**
+ * The pill above an open card, for screen readers. A click opens what it shows in place of the card, and
+ * a second action brings out all cards. The cards themselves speak through their content.
+ */
+@Composable
+internal fun PillSemantics(pill: IslandSceneController, hideMessages: Boolean, onExpand: (id: String?) -> Unit) {
+    val state = pill.state
+    val main = state.mainActivity ?: return
+    val frame = pill.restingFrame ?: return
+    val minTouch = pill.layout?.minTouch ?: return
+    val others = listOfNotNull((state as? IslandState.Split)?.bubble) + pill.behind
+    val spoken =
+        if (others.isEmpty()) main.spoken(hideMessages)
+        else stringResource(R.string.island_two, main.spoken(hideMessages), others.map { it.spoken(hideMessages) }.joinToString(". "))
+    val openLabel = stringResource(IslandAction.EXPAND.label)
+    val allLabel = stringResource(R.string.action_expand_all)
+    Box(
+        Modifier.coverIsland(frame, minTouch).semantics {
+            contentDescription = spoken
+            onClick(openLabel) {
+                onExpand(main.id)
+                true
+            }
+            customActions = listOf(
+                CustomAccessibilityAction(allLabel) {
+                    onExpand(null)
+                    true
+                },
+            )
+        },
+    )
+}
+
 private fun Modifier.coverIsland(frame: Frame, minTouch: Float): Modifier = layout { measurable, parent ->
     val width = maxOf(frame.width, minTouch).roundToInt()
     val height = maxOf(frame.bottom, minTouch).roundToInt()

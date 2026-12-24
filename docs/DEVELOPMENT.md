@@ -55,6 +55,8 @@ NotificationFeed    MediaMonitor             SystemMonitor        DemoDirector
                             IslandSceneController       springs  <---  IslandGestures  <---  fingers
                                       |
                                  IslandScene            one black shape, content clipped inside
+                                      |
+                                 IslandStage            the island, the pill above a card, further cards
 ```
 
 Buttons go the other way. A card calls `ActivityHub.perform`, which hands an `ActivityCommand` to the source the activity came from.
@@ -66,7 +68,7 @@ Buttons go the other way. A card calls `ActivityHub.perform`, which hands an `Ac
 | `Idle` | Small black circle around the camera, with an optional outline. Oblong around wide cutouts |
 | `Compact` | Icon on the left, live info on the right. Both sides of a centred camera are equally long |
 | `Split` | The same pill plus a bubble for a second activity. With "Stacked" chosen, and beside a wide notch, it stays `Compact` and the edges of the next activities show below it |
-| `Expanded` | Card with controls, or the quick actions |
+| `Expanded` | Card with controls, or the quick actions. With several activities the card hangs below the pill, which goes on showing the others. Fanned out, their cards hang below each other |
 | `Peek` | Alert that leaves by itself |
 | `Hidden` | Nothing, for as long as there is a `Blocker` such as fullscreen, a game or the lock screen |
 
@@ -91,6 +93,7 @@ Buttons go the other way. A card calls `ActivityHub.perform`, which hands an `Ac
 - The springs come from Material's `MotionScheme`: `standard()` for Calm, `expressive()` for Expressive and a looser variant for Extra Bouncy. Each one starts with the speed of whatever it interrupts, including a finger. Shapes never use tweens.
 - Animated values are only read while drawing and placing. A running animation causes no recomposition and no measuring.
 - Content is laid out once at its final size, then fades, scales and sharpens in shortly after the container has started to move. Album art and icons travel between pill, bubble and card.
+- With several activities, `IslandStage` puts more than one scene into the window: the island itself, which turns into the first card, the pill above it, and one scene for each further card. A further card starts and ends exactly under the first one, black on black, so it seems to slide out from there. `SharedHost` keeps the window large enough for all of them until the last one rests. How many cards may be open depends on the height of the display, four at most; the rest stays in the pill.
 - In a card, artwork, text and buttons share one centre line (`HeaderPlacement`). The text sets it, because it has to stay below a camera in the middle.
 - With reduced motion (Android's setting or Isle's own switch) shapes cross-fade and nothing overshoots.
 - A resting island draws no frames. There are two loops: the waveform while music plays, and an outline with a moving colour, if somebody chooses one (`OutlineRing`). Both run at 30 fps and stand still while nobody can see them.
@@ -203,6 +206,7 @@ Isle/
         │       │   ├── scene/             shape and motion
         │       │   │   ├── IslandSceneController.kt  turns states and drags into springs
         │       │   │   ├── IslandScene.kt            draws the shape and places the content
+        │       │   │   ├── IslandStage.kt            island, pill above a card and further cards together
         │       │   │   ├── IslandLayout.kt           sizes and distances
         │       │   │   ├── OutlineRing.kt            optional ring around the camera
         │       │   │   ├── HeaderPlacement.kt        the common centre line in a card
@@ -324,6 +328,7 @@ From version 1.3.0 on, only Android 15 to 18 are tested. Older versions back to 
 - [ ] An incoming call opens as a card at once.
 - [ ] With music and a timer running, opening the clock app leaves only the music in the island. Leaving it brings the timer back. With music alone, opening the music app empties the island.
 - [ ] With "Stacked" under "Activities", music and a timer give one pill with a coloured edge below it, a third activity a second edge. Swiping sideways goes through them, also on the open card.
+- [ ] With music, a timer and a delivery running, pulling the pill down opens one card below it, and the pill shows the other two. Swiping sideways on the card or the pill, or tapping the pill, changes which card is open. Pulling the card down opens all cards. A swipe up goes back to one card, another one closes it, and a tap beside them closes everything. All buttons on all cards work.
 - [ ] Grabbing the island in the middle of any movement works without a jump.
 - [ ] A slow drag follows the finger, resists at the limits and springs back. A flick continues at its own speed.
 - [ ] Calm, Expressive and Extra Bouncy feel different. "Remove animations" in Android's settings turns movement into fades.
@@ -337,8 +342,8 @@ From version 1.3.0 on, only Android 15 to 18 are tested. Older versions back to 
 | Tap | Scrolls to top | Scrolls to top. Music: opens the controls. Other open cards and messages: opens the app |
 | Long press | Quick actions | Expands, or quick actions if switched on. Messages and ringing calls always expand |
 | Swipe left or right | Brings back the activity dismissed last | Next activity. If there is only one, brings back a dismissed one |
-| Swipe up | Nothing | Collapses or dismisses |
-| Swipe down | Notifications | Expands |
+| Swipe up | Nothing | Collapses or dismisses. With several cards open: back to one |
+| Swipe down | Notifications | Expands. On an open card, with more going on: opens all cards |
 | Double tap | Nothing until set | Play or pause (media) |
 
 - [ ] Every row works as listed, and tapping outside closes a card.

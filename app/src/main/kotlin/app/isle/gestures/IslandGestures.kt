@@ -8,15 +8,15 @@ import app.isle.core.IslandStore
 import app.isle.core.LiveActivity
 import app.isle.core.mainActivity
 import app.isle.overlay.Haptics
-import app.isle.overlay.scene.HitTarget
 import app.isle.overlay.scene.IslandSceneController
+import app.isle.overlay.scene.IslandStage
 
 /**
  * Connects fingers to the island. Decides which action a gesture stands for, lets the scene follow
  * the finger meanwhile, and tells the state machine once the outcome is clear.
  */
 internal class IslandGestures(
-    private val scene: IslandSceneController,
+    private val stage: IslandStage,
     private val store: IslandStore,
     private val map: () -> GestureMap,
     private val actions: ActionRunner,
@@ -26,12 +26,19 @@ internal class IslandGestures(
 ) : GestureEngine.Listener {
 
     /** What the drag in progress will do if the finger lets go far enough along. */
-    private class Drag(val direction: Direction, val action: IslandAction, val target: LiveActivity?) {
+    private class Drag(
+        val direction: Direction,
+        val action: IslandAction,
+        val target: LiveActivity?,
+        /** The part of the island that is under the finger and moves with it. */
+        val scene: IslandSceneController,
+    ) {
         var fired = false
         var pastPoint = false
     }
 
     private var drag: Drag? = null
+    private var pressed: IslandSceneController? = null
 
     /** Set by a control, such as the seek bar, that wants sideways drags for itself. */
     var sidewaysClaimed = false
@@ -39,14 +46,19 @@ internal class IslandGestures(
     private val state: IslandState get() = store.model.value.state
     private val isActive: Boolean get() = state !is IslandState.Idle
 
-    private fun targetAt(x: Float, y: Float): LiveActivity? {
+    private fun hitAt(x: Float, y: Float): IslandStage.Hit = stage.hitTest(x - (stage.layout?.anchor?.centerX ?: 0f), y)
+
+    /** What the scene shows may be a moment behind, so for the island itself the state has the last word. */
+    private fun IslandStage.Hit.activityNow(): LiveActivity? {
+        if (place != IslandStage.Hit.Place.MAIN) return activity
         val current = state
-        val anchor = scene.layout?.anchor
-        if (current is IslandState.Split && anchor != null && scene.hitTest(x - anchor.centerX, y) == HitTarget.BUBBLE) {
-            return current.bubble
-        }
-        return current.mainActivity
+        return if (current is IslandState.Split && activity?.id == current.bubble.id) current.bubble else current.mainActivity
     }
+
+    /** With a card open, the pill above it only leads to the other activities. */
+    private fun IslandStage.Hit.actionFor(direction: Direction, target: LiveActivity?): IslandAction =
+        if (place == IslandStage.Hit.Place.PILL && direction == Direction.DOWN) IslandAction.EXPAND
+        else actionFor(direction.gesture, target)
 
     private val isCard: Boolean
         get() = when (val current = state) {
@@ -59,14 +71,21 @@ internal class IslandGestures(
         if (isActive) map().actionOn(gesture, target?.content, isCard) else map().actionFor(gesture, isActive = false)
 
     override fun wantsDoubleTap(x: Float, y: Float): Boolean =
-        targetAt(x, y).let { actionFor(Gesture.DOUBLE_TAP, it).appliesTo(it?.content) }
+        hitAt(x, y).let { hit ->
+            val target = hit.activityNow()
+            hit.place != IslandStage.Hit.Place.PILL && actionFor(Gesture.DOUBLE_TAP, target).appliesTo(target?.content)
+        }
 
     override fun onPress(x: Float, y: Float) {
-        scene.press(true)
+        pressed?.press(false)
+        pressed = hitAt(x, y).scene.also { it.press(true) }
         if (state is IslandState.Peek) store.dispatch(IslandEvent.Held(true))
     }
 
-    override fun onRelease() = scene.press(false)
+    override fun onRelease() {
+        pressed?.press(false)
+        pressed = null
+    }
 
     override fun onFinish() {
         sidewaysClaimed = false
@@ -83,7 +102,12 @@ internal class IslandGestures(
         val current = state
         // The background of the quick actions card is not a button for anything.
         if (current is IslandState.Expanded && current.mainActivity == null) return
-        val target = targetAt(x, y)
+        val hit = hitAt(x, y)
+        val target = hit.activityNow()
+        if (hit.place == IslandStage.Hit.Place.PILL) {
+            if (target != null) store.dispatch(IslandEvent.Expand(target.id))
+            return
+        }
         val action = actionFor(gesture, target)
         if (current is IslandState.Expanded && action == IslandAction.EXPAND) return
         actions.run(action, target)
@@ -94,19 +118,26 @@ internal class IslandGestures(
         if (sideways && sidewaysClaimed) return false
 
         val current = state
-        val target = targetAt(x, y)
-        val action = actionFor(direction.gesture, target)
-        drag = Drag(direction, action, target)
+        val hit = hitAt(x, y)
+        val scene = hit.scene
+        val target = hit.activityNow()
+        val action = hit.actionFor(direction, target)
+        drag = Drag(direction, action, target, scene)
         when (action) {
             IslandAction.EXPAND -> when {
-                current is IslandState.Expanded || target == null -> scene.beginTug(firm = true)
+                target == null -> scene.beginTug(firm = true)
+                current is IslandState.Expanded -> scene.beginTug(firm = !opensMore(current, hit.place))
                 // The bubble has no card of its own to pull open. It hands over to the main pill.
                 current is IslandState.Split && target.id == current.bubble.id -> scene.beginTug(firm = false)
                 else -> scene.beginExpand(target)
             }
             IslandAction.COLLAPSE_OR_DISMISS ->
-                if (current is IslandState.Expanded) scene.beginCollapse(store.model.value.restingState())
-                else scene.beginTug(firm = target == null)
+                when {
+                    current !is IslandState.Expanded -> scene.beginTug(firm = target == null)
+                    // Of several cards only the last one goes back into the pill.
+                    current.isFanned || hit.place != IslandStage.Hit.Place.MAIN -> scene.beginTug(firm = false)
+                    else -> scene.beginCollapse(store.model.value.restingState())
+                }
             IslandAction.NONE -> scene.beginTug(firm = true)
             IslandAction.BRING_BACK -> scene.beginTug(firm = store.model.value.dismissedLast == null)
             else -> scene.beginTug(firm = false)
@@ -114,9 +145,16 @@ internal class IslandGestures(
         return true
     }
 
+    /** Whether pulling at an open card, or at the pill above it, brings out another card. */
+    private fun opensMore(current: IslandState.Expanded, place: IslandStage.Hit.Place): Boolean = when (place) {
+        IslandStage.Hit.Place.PILL -> true
+        IslandStage.Hit.Place.MAIN -> current.others.isNotEmpty() && !current.isFanned && store.model.value.cards > 1
+        IslandStage.Hit.Place.FAN -> false
+    }
+
     override fun onDrag(dx: Float, dy: Float, heldMs: Long) {
         val current = drag ?: return
-        scene.dragTo(dx, dy)
+        current.scene.dragTo(dx, dy)
         val along = when (current.direction) {
             Direction.LEFT -> -dx
             Direction.RIGHT -> dx
@@ -131,7 +169,7 @@ internal class IslandGestures(
                 actions.run(current.action, current.target)
             }
         } else if (current.action != IslandAction.NONE) {
-            val past = scene.wouldCommit(dx, dy, 0f, 0f)
+            val past = current.scene.wouldCommit(dx, dy, 0f, 0f)
             if (past && !current.pastPoint) haptics.tick()
             current.pastPoint = past
         }
@@ -147,22 +185,22 @@ internal class IslandGestures(
             Direction.DOWN -> dy > 0f && velocityY >= -TURNED_BACK * density
         }
         val committed = forwards &&
-            (scene.wouldCommit(dx, dy, velocityX, velocityY) || ended.action.opensShade && dy > PULL_DP * density)
+            (ended.scene.wouldCommit(dx, dy, velocityX, velocityY) || ended.action.opensShade && dy > PULL_DP * density)
         val opensOrCloses = ended.action == IslandAction.EXPAND || ended.action == IslandAction.COLLAPSE_OR_DISMISS
-        scene.endDrag(velocityX, velocityY, committed && opensOrCloses)
+        ended.scene.endDrag(velocityX, velocityY, committed && opensOrCloses)
         if (!committed || ended.fired) return
 
         when (ended.action) {
             IslandAction.NONE -> haptics.play(Cue.LIMIT)
             IslandAction.SWITCH_ACTIVITY -> {
                 val step = if (ended.direction == Direction.RIGHT || ended.direction == Direction.DOWN) -1 else 1
-                scene.hintSwitch(step.toFloat())
+                stage.main.hintSwitch(step.toFloat())
                 store.dispatch(IslandEvent.Switch(step))
             }
             IslandAction.BRING_BACK -> {
                 // It comes in from the side the finger came from, as if it was pulled back.
-                if (ended.direction == Direction.LEFT) scene.hintSwitch(1f)
-                if (ended.direction == Direction.RIGHT) scene.hintSwitch(-1f)
+                if (ended.direction == Direction.LEFT) stage.main.hintSwitch(1f)
+                if (ended.direction == Direction.RIGHT) stage.main.hintSwitch(-1f)
                 store.dispatch(IslandEvent.BringBack)
             }
             else -> actions.run(ended.action, ended.target)
@@ -170,7 +208,8 @@ internal class IslandGestures(
     }
 
     override fun onDragCancel(dx: Float, dy: Float, velocityX: Float, velocityY: Float) {
-        val lost = drag ?: return scene.cancelDrag()
+        val lost = drag ?: return stage.main.cancelDrag()
+        val scene = lost.scene
         drag = null
         val claimed = lost.direction == Direction.DOWN && handover.wasClaimed(dy, density)
         // Where the gesture has no meaning of its own, the system may keep the finger.

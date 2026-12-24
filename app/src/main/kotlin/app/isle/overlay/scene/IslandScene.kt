@@ -62,7 +62,7 @@ fun IslandScene(controller: IslandSceneController, modifier: Modifier = Modifier
             .preferredFrameRate(FrameRateCategory.High)
             .graphicsLayer {
                 val presence = controller.presenceValue
-                if (controller.springs.reduced) {
+                if (controller.springs.reduced || controller.role == IslandSceneController.Role.CARD) {
                     alpha = presence.coerceIn(0f, 1f)
                     return@graphicsLayer
                 }
@@ -79,6 +79,11 @@ fun IslandScene(controller: IslandSceneController, modifier: Modifier = Modifier
                 val originX = size.width / 2f
                 val blend = controller.blendValue
                 controller.buildSilhouette(silhouette, originX)
+                controller.cover?.let {
+                    edge.rewind()
+                    edge.addSmoothRoundRect(it.toRect().translate(originX, 0f), it.corner)
+                    drawPath(edge, Color.Black)
+                }
                 for ((frame, activity) in controller.stackFrames()) {
                     edge.rewind()
                     edge.addSmoothRoundRect(frame.toRect().translate(originX, 0f), frame.corner)
@@ -106,10 +111,10 @@ fun IslandScene(controller: IslandSceneController, modifier: Modifier = Modifier
                     is SlotKey.Sides -> SidesSlot(slot, slot.key.wide, controller)
                     is SlotKey.ActivityCard -> CardSlot(slot, controller) {
                         val banner = slot.key.banner
-                        slot.activity?.let { ActivityCard(it, banner, cardInsets(controller, banner)) }
+                        slot.activity?.let { ActivityCard(it, banner, cardInsets(controller, banner, controller.isHanging(slot.key))) }
                     }
                     SlotKey.QuickActions -> CardSlot(slot, controller) {
-                        QuickActionsCard(cardInsets(controller, banner = false))
+                        QuickActionsCard(cardInsets(controller, banner = false, hangs = false))
                     }
                 }
             }
@@ -117,7 +122,8 @@ fun IslandScene(controller: IslandSceneController, modifier: Modifier = Modifier
         for (hero in controller.heroes) {
             key(hero.id) { HeroLayer(hero, controller) }
         }
-        environment.outline?.let { look ->
+        // Only the island itself is ever empty. The pill above a card is not, even if all cards are open.
+        environment.outline?.takeIf { controller.role == IslandSceneController.Role.MAIN }?.let { look ->
             OutlineRing(look, controller, controller.springs.reduced) { ring ->
                 Modifier.islandLayer(ring.constraints) {
                     val place = ring.place
@@ -144,12 +150,13 @@ data class CardInsets(
 )
 
 @Composable
-private fun cardInsets(controller: IslandSceneController, banner: Boolean): CardInsets {
+private fun cardInsets(controller: IslandSceneController, banner: Boolean, hangs: Boolean): CardInsets {
     val layout = controller.layout
     val density = LocalDensity.current
-    return remember(layout, density, banner) {
+    return remember(layout, density, banner, hangs) {
         val plain = with(density) { (if (banner) 14.dp else 18.dp).toPx() }
         val band = layout?.cameraBand ?: 0f
+        if (hangs) return@remember CardInsets(plain, plain, plain)
         when (layout?.anchor?.camera?.side) {
             CameraSide.CENTER -> CardInsets(center = maxOf(band, plain), start = plain, end = plain)
             // The whole row moves below a corner camera, so that artwork and text stay on one line.

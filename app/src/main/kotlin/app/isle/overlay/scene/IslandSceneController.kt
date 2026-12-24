@@ -5,6 +5,7 @@ import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -44,7 +45,21 @@ class IslandSceneController(
     private val host: SceneHost,
     private val density: Density,
     springs: IslandSprings,
+    val role: Role = Role.MAIN,
+    /** The activity whose card this is, for [Role.CARD]. */
+    val cardId: String? = null,
 ) {
+    enum class Role {
+        /** The island itself: a pill that opens into a card. */
+        MAIN,
+
+        /** The pill above an open card. */
+        PILL,
+
+        /** A further card. It comes out from under the first one and goes back there. */
+        CARD,
+    }
+
     var springs by mutableStateOf(springs)
 
     var layout by mutableStateOf<IslandLayout?>(null)
@@ -52,6 +67,18 @@ class IslandSceneController(
 
     var state by mutableStateOf<IslandState>(IslandState.Hidden)
         private set
+
+    /** Activities whose card hangs below the pill instead of around the camera. See [IslandStage]. */
+    var hanging by mutableStateOf<Set<String>>(emptySet())
+
+    /** How many edges of a stack come out of the pill above a hanging card. It keeps clear of them. */
+    var edgesAbove by mutableIntStateOf(0)
+
+    /** For [Role.CARD]: the card it hangs below. */
+    var above by mutableStateOf<IslandSceneController?>(null)
+
+    /** Called whenever all motion has ended. */
+    var onRest: () -> Unit = {}
 
     /** Activities under the one on show, whose edges peek out below it. Empty unless they are stacked. */
     var behind by mutableStateOf<List<LiveActivity>>(emptyList())
@@ -260,6 +287,27 @@ class IslandSceneController(
         }
     }
 
+    /**
+     * Keeps the camera black while the island is somewhere else: around a card that hangs below the pill,
+     * and all the way there. Null while the island covers the camera itself.
+     */
+    val cover: Frame?
+        get() {
+            val layout = layout ?: return null
+            if (role != Role.MAIN || layout.anchor.camera.side == CameraSide.NONE) return null
+            return layout.idle.takeIf { frame.top > it.top + 1f }
+        }
+
+    /** True for a card that has the camera above it rather than in it. */
+    fun isHanging(key: SlotKey): Boolean =
+        role == Role.CARD || key is SlotKey.ActivityCard && !key.banner && key.id in hanging
+
+    private fun cardTop(layout: IslandLayout, key: SlotKey): Float = when {
+        role == Role.CARD -> (above?.restingFrame?.bottom ?: layout.hangingTop) + layout.cardGap
+        isHanging(key) -> layout.hangingTop + edgesAbove * dp(STACK_RIM_DP)
+        else -> layout.idle.top
+    }
+
     /** Where the outline around the camera is drawn. Null once the island has grown out of its empty shape. */
     internal val ringPlace: RingPlace?
         get() {
@@ -343,6 +391,9 @@ class IslandSceneController(
         path.addPath(outline, Offset(originX, 0f))
     }
 
+    /** Whether this part of the island is what a finger at this position means. */
+    fun isAt(x: Float, y: Float): Boolean = target?.let(::touchRects).orEmpty().any { it.contains(Offset(x, y)) }
+
     /** Which part of the island is at this position, in [Frame] coordinates. */
     fun hitTest(x: Float, y: Float): HitTarget {
         val rects = target?.let(::touchRects).orEmpty()
@@ -359,11 +410,11 @@ class IslandSceneController(
         val merged = mergedBubble(layout)
         val picture = if (springs.reduced) state.picture() else null
         return when (val current = state) {
-            IslandState.Hidden -> Target(layout.idle, merged, present = false, picture)
+            IslandState.Hidden -> Target(above?.restingFrame ?: layout.idle, merged, present = false, picture)
             IslandState.Idle -> Target(layout.idle, merged, present = layout.anchor.showIdle, picture)
             else -> {
                 val slot = slots.lastOrNull { it.active } ?: return null
-                val frame = slot.frameIn(layout) ?: return null
+                val frame = slot.frameIn(layout, cardTop(layout, slot.key)) ?: return null
                 val shape =
                     if (current is IslandState.Split) {
                         BubbleShape(layout.restingBubbleGap, layout.bubbleDiameter)
@@ -389,8 +440,10 @@ class IslandSceneController(
         val isPill = body.height < minTouch
         val spare = if (isPill) ((minTouch - body.width) / 2f).coerceAtLeast(0f) else 0f
         val bottom = maxOf(body.bottom, minTouch)
-        // Reaches up to the screen edge, because fingers aiming for the camera land high.
-        val main = Rect(body.left - spare, 0f, body.right + spare, bottom)
+        // Reaches up to the screen edge, because fingers aiming for the camera land high. Not so where the
+        // pill is in between.
+        val top = if (body.top > layout.idle.top + 1f && !isPill) body.top else 0f
+        val main = Rect(body.left - spare, top, body.right + spare, bottom)
         if (target.bubble.gap <= 0f) return listOf(main)
 
         val near = target.bubble.gap / 2f
@@ -434,25 +487,33 @@ class IslandSceneController(
         }
         launchMotion {
             host.reserve(motionBounds(next))
-            coroutineScope {
-                launch {
-                    size.animateTo(
-                        next.frame.bodySize(),
-                        springs.morph(BodySize.Threshold),
-                        initialVelocity = release?.size ?: size.velocity,
-                    )
-                }
-                launch {
-                    place.animateTo(
-                        next.frame.place(),
-                        springs.morph(Offset(0.4f, 0.4f)),
-                        initialVelocity = release?.place ?: place.velocity,
-                    )
-                }
-                launch { bubble.animateTo(next.bubble, springs.quick(BubbleShape.Threshold)) }
-                launch { animatePresence(next.present) }
-            }
+            morphTo(next, release)
         }
+    }
+
+    private suspend fun morphTo(next: Target, release: Release? = null) {
+        // A further card stays solid until it is out of sight under the first one. Faded, it would look like a ghost.
+        val slipsAway = role == Role.CARD && !next.present
+        coroutineScope {
+            launch {
+                size.animateTo(
+                    next.frame.bodySize(),
+                    springs.morph(BodySize.Threshold),
+                    initialVelocity = release?.size ?: size.velocity,
+                )
+            }
+            launch {
+                place.animateTo(
+                    next.frame.place(),
+                    springs.morph(Offset(0.4f, 0.4f)),
+                    initialVelocity = release?.place ?: place.velocity,
+                )
+            }
+            launch { bubble.animateTo(next.bubble, springs.quick(BubbleShape.Threshold)) }
+            if (!slipsAway) launch { animatePresence(next.present) }
+        }
+        // Overtaken by another motion, this one ends early. Then it is not the one to say when.
+        if (slipsAway && target == next) presence.snapTo(0f)
     }
 
     /** Runs [motion]. When the last of several overlapping ones ends, the host gets its spare room back. */
@@ -464,12 +525,25 @@ class IslandSceneController(
             } finally {
                 motions--
             }
-            if (motions == 0 && drag == null) target?.let { host.settle(boundsOf(it)) }
+            if (motions == 0 && drag == null) {
+                target?.let { host.settle(boundsOf(it)) }
+                onRest()
+            }
         }
     }
 
     /** First placement, or a new display: be in position first, then appear. */
     private suspend fun appear(previous: Target?, next: Target) {
+        val source = above?.frame
+        if (source != null && next.present) {
+            // A further card starts out exactly under the one it hangs below, where nobody sees it.
+            size.snapTo(source.bodySize())
+            place.snapTo(source.place())
+            bubble.snapTo(next.bubble)
+            presence.snapTo(1f)
+            host.reserve(motionBounds(next))
+            return morphTo(next)
+        }
         size.snapTo(next.frame.bodySize())
         place.snapTo(next.frame.place())
         bubble.snapTo(next.bubble)
@@ -644,7 +718,7 @@ class IslandSceneController(
         }
         return when (val key = state.slotKey()) {
             is SlotKey.Sides -> sidesHeroBox(layout, next.frame)
-            is SlotKey.ActivityCard -> cardHeroBox(layout, slots.firstOrNull { it.key == key }, key.banner)
+            is SlotKey.ActivityCard -> cardHeroBox(layout, slots.firstOrNull { it.key == key }, key)
             SlotKey.QuickActions, null -> null
         }
     }
@@ -654,16 +728,18 @@ class IslandSceneController(
         return HeroBox(layout.leadOffset() + side / 2f, frame.height / 2f, side)
     }
 
-    private fun cardHeroBox(layout: IslandLayout, slot: Slot?, banner: Boolean): HeroBox {
+    private fun cardHeroBox(layout: IslandLayout, slot: Slot?, key: SlotKey.ActivityCard): HeroBox {
+        val banner = key.banner
         val padding = with(density) { IslandDimens.CardPadding.toPx() }
         val side = if (banner) dp(BANNER_HERO_DP) else with(density) { IslandDimens.CardHero.toPx() }
-        val top = slot?.heroTop?.takeUnless { it.isNaN() } ?: heroTop(layout, banner)
+        val top = slot?.heroTop?.takeUnless { it.isNaN() } ?: heroTop(layout, key)
         return HeroBox(padding + side / 2f, top + side / 2f, side)
     }
 
     /** An estimate until the card has been measured. See [HeaderPlacement]. */
-    private fun heroTop(layout: IslandLayout, banner: Boolean): Float {
-        val padding = dp(if (banner) 14f else 18f)
+    private fun heroTop(layout: IslandLayout, key: SlotKey.ActivityCard): Float {
+        val padding = dp(if (key.banner) 14f else 18f)
+        if (isHanging(key)) return padding
         val side = layout.anchor.camera.side
         return if (side == CameraSide.START || side == CameraSide.END) maxOf(padding, layout.cameraBand) else padding
     }
@@ -707,7 +783,7 @@ class IslandSceneController(
         arriving.scrubbed = true
         val leaving = slots.lastOrNull { it.active && it !== arriving }?.also { it.scrubbed = true }
         val hero = heroes.firstOrNull { it.id == activity.id }
-        startMorph(layout.card(dp(TYPICAL_CARD_DP)), expanding = true, leaving, arriving, hero)
+        startMorph(layout.card(dp(TYPICAL_CARD_DP), cardTop(layout, key)), expanding = true, leaving, arriving, hero)
     }
 
     /** The finger starts pushing the card closed. [resting] is what will be left. */
@@ -815,7 +891,8 @@ class IslandSceneController(
             val heroFrom = morph.heroFrom
             if (morph.hero != null && heroFrom != null && layout != null) {
                 val heroTo =
-                    if (morph.expanding) cardHeroBox(layout, morph.arriving, banner = false) else sidesHeroBox(layout, to)
+                    if (morph.expanding) cardHeroBox(layout, morph.arriving, SlotKey.ActivityCard(morph.hero.id))
+                    else sidesHeroBox(layout, to)
                 morph.hero.box.snapTo(
                     HeroBox(
                         lerp(heroFrom.x, heroTo.x, inside),
@@ -829,7 +906,7 @@ class IslandSceneController(
 
     private fun Drag.Morph.destination(): Frame {
         val layout = layout ?: return estimate
-        return arriving?.frameIn(layout) ?: estimate
+        return arriving?.let { it.frameIn(layout, cardTop(layout, it.key)) } ?: estimate
     }
 
     /** Whether letting go now, at this speed, completes the gesture. */
