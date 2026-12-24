@@ -95,6 +95,8 @@
     <!-- Settings: gestures -->
     <string name="gestures_title">Gestures</string>
     <string name="gestures_detail">What taps, swipes and long presses do</string>
+    <string name="gestures_hold">Hold an activity for quick actions</string>
+    <string name="gestures_hold_detail">Instead of opening its card, which a swipe down still does. Messages and incoming calls open as before.</string>
     <string name="gestures_idle">When the island is empty</string>
     <string name="gestures_active">When it shows something</string>
     <string name="gestures_note">If double tap has an action, a single tap waits a moment to see whether a second one follows. Set double tap to None for instant single taps.\n\n“Scroll to top” as the tap has two exceptions: with music, it opens the controls, and there the artwork leads to the app. On other open cards and on messages, it opens the app.\n\n“Bring back” shows the activity again that you dismissed last, as long as it is still going on.</string>

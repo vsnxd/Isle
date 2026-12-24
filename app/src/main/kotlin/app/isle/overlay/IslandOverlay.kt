@@ -347,10 +347,12 @@ internal class IslandOverlay(
     private fun SpokenIsland(fillsWindow: Boolean) {
         val screen by watcher.screen.collectAsState()
         val model by graph.store.model.collectAsState()
+        val stored by graph.settings.settings.collectAsState()
         IslandSemantics(
             scene, fillsWindow,
             hideMessages = screen.isLocked,
             canBringBack = model.dismissedLast != null,
+            gestures = (stored ?: settings).gestures,
             onAction = actions::run,
         )
     }

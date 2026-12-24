@@ -64,9 +64,13 @@ data class GestureMap(
      * - Everything else scrolls to the top, as on the empty pill.
      *
      * Another choice in the settings always wins on the pill.
+     *
+     * A long press may open the quick actions, but not in place of a message or a ringing call. Those would
+     * be gone before anybody could answer, so there it opens the card.
      */
     fun actionOn(gesture: Gesture, content: ActivityContent?, isCard: Boolean): IslandAction {
         val chosen = actionFor(gesture, isActive = true)
+        if (chosen == IslandAction.QUICK_ACTIONS && gesture == Gesture.LONG_PRESS && content.waitsForAnswer) return IslandAction.EXPAND
         if (gesture != Gesture.TAP) return chosen
         val isDefault = chosen == IslandAction.SCROLL_TO_TOP
         return when {
@@ -77,6 +81,14 @@ data class GestureMap(
             else -> chosen
         }
     }
+
+    /** Whether holding an activity opens the quick actions, as it does on the empty island. */
+    val holdsForQuickActions: Boolean
+        get() = actionFor(Gesture.LONG_PRESS, isActive = true) == IslandAction.QUICK_ACTIONS
+
+    private val ActivityContent?.waitsForAnswer: Boolean
+        get() = this is ActivityContent.Message ||
+            this is ActivityContent.Call && phase == ActivityContent.Call.Phase.RINGING
 
     fun with(gesture: Gesture, isActive: Boolean, action: IslandAction): GestureMap =
         if (isActive) copy(active = active + (gesture to action)) else copy(idle = idle + (gesture to action))

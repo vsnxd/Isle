@@ -20,6 +20,8 @@ import app.isle.core.LiveActivity
 import app.isle.core.LiveClock
 import app.isle.core.SystemAlert
 import app.isle.core.mainActivity
+import app.isle.gestures.Gesture
+import app.isle.gestures.GestureMap
 import app.isle.gestures.IslandAction
 import app.isle.overlay.content.label
 import app.isle.overlay.content.rememberSeconds
@@ -44,6 +46,7 @@ internal fun IslandSemantics(
     fillsWindow: Boolean,
     hideMessages: Boolean,
     canBringBack: Boolean,
+    gestures: GestureMap,
     onAction: (IslandAction, LiveActivity?) -> Unit,
 ) {
     val state = scene.state
@@ -64,9 +67,14 @@ internal fun IslandSemantics(
         isMedia -> IslandAction.EXPAND
         else -> IslandAction.OPEN_APP
     }
-    val holdAction = if (main == null) IslandAction.QUICK_ACTIONS else IslandAction.EXPAND
+    val holdAction = when {
+        main == null -> IslandAction.QUICK_ACTIONS
+        gestures.actionOn(Gesture.LONG_PRESS, main.content, isCard = false) == IslandAction.QUICK_ACTIONS -> IslandAction.QUICK_ACTIONS
+        else -> IslandAction.EXPAND
+    }
     val extra = buildList {
         if (main != null) {
+            if (tapAction != IslandAction.EXPAND && holdAction != IslandAction.EXPAND) add(IslandAction.EXPAND)
             if (isMedia) {
                 add(IslandAction.PLAY_PAUSE)
                 add(IslandAction.OPEN_APP)

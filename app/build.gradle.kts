@@ -17,8 +17,8 @@ android {
         applicationId = "app.isle"
         minSdk = 30
         targetSdk = 37
-        versionCode = 9
-        versionName = "1.7.0-experimental"
+        versionCode = 11
+        versionName = "1.8.0-experimental"
     }
 
     buildTypes {
